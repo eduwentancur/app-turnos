@@ -149,15 +149,15 @@ describe('Webhook de WhatsApp (e2e)', () => {
     expect(answer.type === 'buttons' && answer.body).toContain('servicios');
   });
 
-  it('avisa si el audio es muy largo y explica que no entiende imágenes', async () => {
+  it('avisa si el audio es muy largo e ignora fotos y stickers', async () => {
     transcriber.transcribeVoiceNote.mockRejectedValueOnce(new AudioTooLongError(200, 90));
     await post(payload({ id: 'wamid.A5', type: 'audio', audio: { id: 'media-2' } })).expect(200);
     await waitFor(() => sent.length === 4);
     expect(sent[3].messages[0].type === 'buttons' && sent[3].messages[0].body).toContain('menos de 90 segundos');
 
     await post(payload({ id: 'wamid.A6', type: 'image', image: { id: 'img' } })).expect(200);
-    await waitFor(() => sent.length === 5);
-    expect(sent[4].messages[0].type === 'buttons' && sent[4].messages[0].body).toContain('solo entiendo');
+    await new Promise((r) => setTimeout(r, 300));
+    expect(sent).toHaveLength(4);
   });
 
   it('simulador: transcribe un audio grabado en el navegador', async () => {
@@ -187,6 +187,6 @@ describe('Webhook de WhatsApp (e2e)', () => {
   it('ignora números no configurados', async () => {
     await post(payload({ id: 'wamid.A4', type: 'text', text: { body: 'hola' } }, '999')).expect(200);
     await new Promise((r) => setTimeout(r, 300));
-    expect(sent).toHaveLength(5);
+    expect(sent).toHaveLength(4);
   });
 });

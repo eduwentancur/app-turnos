@@ -123,7 +123,8 @@ function detectIntent(t: string): Intent | undefined {
   if (/\b(donde|direccion|ubicacion|ubicados|como llego|horario de atencion|horarios de atencion|a que hora abren|hasta que hora)\b/.test(t)) {
     return 'info';
   }
-  if (/\b(turno|reserv\w*|agend\w*|sacar|quiero|queria|necesito|me podes|me haces|hay lugar|tenes lugar|disponible)\b/.test(t)) {
+  // Palabras que por sí solas hablan de un turno ("quiero" o "necesito" solos no: "quiero ir al fútbol")
+  if (/\b(turnos?|reserv\w*|agend\w*|hay lugar|tenes lugar|tenes un lugar|tenes hueco|disponible|disponibilidad|atendes|atienden|cortarme|cortar el pelo|me corto|pelarme|rapar\w*)\b/.test(t)) {
     return 'book';
   }
   if (/^(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(t)) return 'greeting';
@@ -273,6 +274,22 @@ function detectPartySize(t: string): number | undefined {
   return undefined;
 }
 
+
+// Palabras que pueden acompañar un día/hora en un pedido de turno ("y para mañana tipo 5?")
+const WHEN_WORDS = new Set([
+  ...STOPWORDS, ...Object.keys(WEEKDAYS), ...Object.keys(MONTHS),
+  'hoy', 'manana', 'pasado', 'tarde', 'noche', 'mediodia', 'las', 'tipo', 'eso', 'por', 'hs', 'horas', 'h', 'media',
+  'cuarto', 'menos', 'que', 'viene', 'proximo', 'siguiente', 'este', 'esta', 'dia', 'puede', 'puedo', 'podes', 'podria',
+  'tenes', 'tienen', 'hay', 'algo', 'mejor', 'si', 'ok', 'dale', 'bueno', 'porfa', 'favor', 'me', 'te', 'lo', 'le',
+  'hola', 'buenas', 'buen', 'temprano', 'despues', 'antes', 'primera', 'ultima', 'hora', 'o', 'sino', 'ahora',
+]);
+
+/** ¿El texto habla solo de cuándo (día, hora, franja), sin otro tema? Tolera una palabra extra. */
+function onlyAboutWhen(t: string): boolean {
+  const other = t.split(' ').filter((w) => w && !WHEN_WORDS.has(w) && !/^\d/.test(w) && !/^\d{1,2}[:./-]\d{1,2}/.test(w));
+  return other.length <= 1;
+}
+
 export function interpret(text: string, ctx: InterpreterContext): Interpretation {
   const t = wordsToDigits(normalize(text));
   const result: Interpretation = {};
@@ -290,9 +307,11 @@ export function interpret(text: string, ctx: InterpreterContext): Interpretation
   if (time) result.time = time;
   if (period && !time) result.period = period;
 
-  // Si menciona servicio, día u hora sin otra intención, es un pedido de turno
+  // Si menciona un servicio sin otra intención, es un pedido de turno.
+  // Un día u hora sueltos ("mañana a las 5") también, pero solo si el mensaje no habla de otra cosa:
+  // "vamos a jugar al fútbol hoy" no es un pedido de turno.
   if (intent && intent !== 'greeting') result.intent = intent;
-  else if (serviceId || date || time || result.partySize) result.intent = 'book';
+  else if (serviceId || result.partySize || ((date || time || period) && onlyAboutWhen(t))) result.intent = 'book';
   else if (intent) result.intent = intent;
   return result;
 }

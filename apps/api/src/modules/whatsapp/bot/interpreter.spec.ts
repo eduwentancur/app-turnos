@@ -146,3 +146,19 @@ describe('interpret: forma coloquial de cancelar o cambiar', () => {
     expect(run('me bajo del viernes')).toMatchObject({ intent: 'cancel', date: '2026-11-27' });
   });
 });
+
+describe('interpret: mensajes que no son de turnos', () => {
+  it.each([
+    'vamos a jugar al fútbol hoy',
+    'che, mañana hay asado en casa',
+    'quiero ir al cine el sábado',
+    'jajaja que golazo',
+    'nos vemos en el partido a las 9',
+  ])('%s → sin intención', (text) => {
+    expect(run(text).intent).toBeUndefined();
+  });
+
+  it.each(['mañana a las 5?', 'y el viernes a la tarde?', 'hoy tipo 18', 'el sábado temprano puede ser?'])('%s → reservar', (text) => {
+    expect(run(text).intent).toBe('book');
+  });
+});

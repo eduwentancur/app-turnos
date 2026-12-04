@@ -137,7 +137,8 @@ export class BotService {
     // Texto libre (escrito o transcripto de un audio)
     if (message.type === 'text') {
       const result = await this.handleText(turn, message.text);
-      return message.fromAudio ? this.withPrefix(`🎧 Entendí: "${message.text.trim()}"`, Promise.resolve(result)) : result;
+      const answered = result.replies.length > 0;
+      return message.fromAudio && answered ? this.withPrefix(`🎧 Entendí: "${message.text.trim()}"`, Promise.resolve(result)) : result;
     }
 
     const { prefix, value } = parseReply(message.id);
@@ -272,9 +273,12 @@ export class BotService {
         return this.menu(turn);
     }
 
+    // Fuera de una reserva, un mensaje que no es de turnos ("vamos al fútbol hoy") no se contesta:
+    // seguramente es una charla personal y la responde el dueño.
+    if (turn.state === 'IDLE') return { state: 'IDLE', ctx: turn.ctx, replies: [] };
     const hint =
       'Uh, no te caché 🤔 Tocá una opción, o escribime (o mandame un audio) algo tipo: "quiero un corte mañana a las 17".';
-    return turn.state === 'IDLE' ? this.withPrefix(hint, this.menu(turn)) : this.withPrefix(hint, this.repeat(turn));
+    return this.withPrefix(hint, this.repeat(turn));
   }
 
   private async understand(barbershopId: string, text: string): Promise<Interpretation> {

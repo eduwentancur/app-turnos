@@ -232,6 +232,16 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
     expect(bodyOf(last(r.replies))).toBe('No tenés turnos reservados.');
   });
 
+  it('no contesta mensajes que no son de turnos (charla personal)', async () => {
+    let r = await say('vamos a jugar al fútbol hoy');
+    expect(r.replies).toEqual([]);
+    r = await say('jajaja que golazo');
+    expect(r.replies).toEqual([]);
+    // Un saludo o un pedido de turno sí
+    r = await say('hola');
+    expect(r.replies.length).toBeGreaterThan(0);
+  });
+
   it('servicios y ubicación con los números del menú', async () => {
     let r = await say('5');
     expect(bodyOf(last(r.replies))).toContain('• Corte de cabello — $ 8.000 (30 min)');

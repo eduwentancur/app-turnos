@@ -69,12 +69,14 @@ export class WebhookService {
               continue;
             }
             const profileName = value.contacts?.find((c) => c.wa_id === message.from)?.profile?.name;
-            await this.client.markAsRead(account, message.id);
 
             const incoming =
               message.type === 'audio' && message.audio ? await this.fromAudio(account, message.audio.id) : fromCloudApiMessage(message);
-            if (!incoming || 'reply' in incoming) {
-              const reply = incoming && 'reply' in incoming ? incoming.reply : this.unsupported();
+            // Fotos, stickers, ubicaciones…: no se contestan (suelen ser charlas personales)
+            if (!incoming) continue;
+            if ('reply' in incoming) {
+              const reply = incoming.reply;
+              await this.client.markAsRead(account, message.id);
               await this.client.sendAll(account, message.from, [reply]);
               continue;
             }
@@ -85,7 +87,11 @@ export class WebhookService {
               profileName,
               message: incoming,
             });
-            if (!duplicate) await this.client.sendAll(account, message.from, replies);
+            // Solo se marca como leído si el bot contesta: lo que ignora queda sin leer para el dueño
+            if (!duplicate && replies.length > 0) {
+              await this.client.markAsRead(account, message.id);
+              await this.client.sendAll(account, message.from, replies);
+            }
           } catch (error) {
             this.logger.error(
               `Error procesando el mensaje ${message.id}`,
