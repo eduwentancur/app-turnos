@@ -14,7 +14,9 @@ export type BotState =
   | 'ASK_PARTY'
   | 'ASK_GUEST_NAME'
   | 'ASK_GUEST_SERVICE'
-  | 'CONFIRM_SCOPE';
+  | 'CONFIRM_SCOPE'
+  /** Se le mandó un recordatorio: "dale" confirma, "me bajo" cancela ese turno */
+  | 'REMINDER';
 
 export interface BotContext {
   /** book = reserva nueva · reschedule = cambiar un turno · cancel = cancelar uno */
@@ -90,7 +92,10 @@ export const IDS = {
   scopeOne: 'SCOPE:ONE',
 } as const;
 
-export const prefixed = (prefix: 'SVC' | 'BRB' | 'DAY' | 'SLOT' | 'MORE' | 'APPT' | 'PARTY', value: string | number) =>
+export const prefixed = (
+  prefix: 'SVC' | 'BRB' | 'DAY' | 'SLOT' | 'MORE' | 'APPT' | 'PARTY' | 'REMIND_OK' | 'REMIND_CANCEL',
+  value: string | number,
+) =>
   `${prefix}:${value}`;
 
 export function parseReply(id: string): { prefix: string; value: string } {

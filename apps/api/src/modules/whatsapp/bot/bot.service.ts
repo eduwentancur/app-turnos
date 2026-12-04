@@ -94,7 +94,9 @@ export class BotService {
     let state = (conversation?.state as BotState | undefined) ?? 'IDLE';
     let ctx = (conversation?.context as BotContext | undefined) ?? {};
     let expiredNotice = false;
-    if (conversation && state !== 'IDLE' && Date.now() - conversation.lastMessageAt.getTime() > SESSION_TIMEOUT_MS) {
+    // La espera de respuesta a un recordatorio no vence a los 30 min (pueden contestar horas después)
+    const expires = state !== 'IDLE' && state !== 'REMINDER';
+    if (conversation && expires && Date.now() - conversation.lastMessageAt.getTime() > SESSION_TIMEOUT_MS) {
       state = 'IDLE';
       ctx = {};
       expiredNotice = envelope.message.type === 'reply' && !envelope.message.id.startsWith('MENU:');
@@ -143,6 +145,9 @@ export class BotService {
 
     const { prefix, value } = parseReply(message.id);
     if (prefix === 'MENU') return this.menuOption(turn, message.id);
+    // Botones de los recordatorios: valen siempre, aunque esté en otro paso
+    if (prefix === 'REMIND_OK') return this.manage.confirmAttendance(turn, value);
+    if (prefix === 'REMIND_CANCEL') return this.manage.cancelFromReminder(turn, value);
 
     const expected: Partial<Record<BotState, string[]>> = {
       ASK_NAME: [IDS.useProfileName],
@@ -201,6 +206,19 @@ export class BotService {
 
   private async handleText(turn: Turn, raw: string): Promise<FlowResult> {
     const t = normalizeText(raw);
+
+    // Respuesta escrita a un recordatorio: "dale", "confirmo", "ahí estoy" / "no", "me bajo"
+    if (turn.state === 'REMINDER' && turn.ctx.appointmentId) {
+      const id = turn.ctx.appointmentId;
+      const answer = yesOrNo(t);
+      if (answer === 'yes' || /^(si )?(voy|ahi (estoy|estare|voy)|alla voy|cuenten conmigo|confirm\w*)\b/.test(t)) {
+        return this.manage.confirmAttendance(turn, id);
+      }
+      const wish = await this.understand(turn.barbershopId, raw);
+      if (answer === 'no' || wish.intent === 'cancel') return this.manage.cancelFromReminder(turn, id);
+      // Cualquier otra cosa se atiende como un mensaje normal
+      turn = { ...turn, state: 'IDLE', ctx: {} };
+    }
     if (GREETINGS.has(t)) return this.menu(turn);
     if (turn.state === 'IDLE' && MENU_BY_NUMBER[t]) return this.menuOption(turn, MENU_BY_NUMBER[t]);
     if (turn.state === 'ASK_NAME') return this.booking.onName(turn, { text: raw });

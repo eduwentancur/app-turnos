@@ -35,6 +35,14 @@ export class WhatsappAccountResolver {
     );
   }
 
+  /** Cuenta de WhatsApp de una barbería (para escribirle primero al cliente, ej. recordatorios). */
+  async forBarbershop(barbershopId: string): Promise<WhatsappAccount | null> {
+    const phoneNumberId = this.config.get('WHATSAPP_PHONE_NUMBER_ID', { infer: true });
+    if (!phoneNumberId) return null;
+    const account = await this.resolve(phoneNumberId);
+    return account?.barbershopId === barbershopId ? account : null;
+  }
+
   async resolve(phoneNumberId: string): Promise<WhatsappAccount | null> {
     const configuredId = this.config.get('WHATSAPP_PHONE_NUMBER_ID', { infer: true });
     const accessToken = this.config.get('WHATSAPP_ACCESS_TOKEN', { infer: true });

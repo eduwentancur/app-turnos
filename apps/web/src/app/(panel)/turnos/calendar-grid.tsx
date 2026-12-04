@@ -97,6 +97,7 @@ export function CalendarGrid({
                       title={`${a.localStart} ${attendeeLabel(a)} · ${a.service.name}`}
                     >
                       {a.source === "WHATSAPP" && <span aria-label="Reservado por WhatsApp">📲 </span>}
+                      {a.confirmedByCustomerAt && <span aria-label="Confirmó que viene">✅ </span>}
                       <span className="font-semibold tabular-nums">{a.localStart}</span>{" "}
                       {a.groupId && <span aria-label="Turno en grupo">👥 </span>}
                       <span className="font-medium">{attendeeLabel(a)}</span>

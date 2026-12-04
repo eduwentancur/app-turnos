@@ -12,22 +12,25 @@ import { SimulatorController } from './simulator.controller.js';
 import { CloudApiClient } from './cloud-api.client.js';
 import { WebhookController } from './webhook.controller.js';
 import { WebhookService } from './webhook.service.js';
+import { RemindersService } from './reminders.service.js';
+import { RemindersController } from './reminders.controller.js';
 import { WhatsappAccountResolver } from './whatsapp-account.resolver.js';
 import { LocalWhisperTranscriber, TRANSCRIBER } from './audio/transcriber.js';
 
 @Module({
   imports: [AppointmentsModule, AvailabilityModule, BarbershopModule, CustomersModule, ScheduleModule, ServicesModule],
-  controllers: [SimulatorController, WebhookController],
+  controllers: [SimulatorController, WebhookController, RemindersController],
   providers: [
     BotService,
     BookingFlow,
     ManageFlow,
     CloudApiClient,
     WebhookService,
+    RemindersService,
     WhatsappAccountResolver,
     LocalWhisperTranscriber,
     { provide: TRANSCRIBER, useExisting: LocalWhisperTranscriber },
   ],
-  exports: [BotService],
+  exports: [BotService, RemindersService],
 })
 export class WhatsappModule {}

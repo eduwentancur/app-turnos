@@ -14,6 +14,10 @@ const select = {
   paymentAlias: true,
   paymentHolder: true,
   botPaused: true,
+  reminderFirstEnabled: true,
+  reminderFirstHours: true,
+  reminderSecondEnabled: true,
+  reminderSecondHours: true,
 } as const;
 
 /** Datos de la barbería y ajustes del bot (pausa, números silenciados, alias de pago). */
@@ -27,7 +31,13 @@ export class BarbershopService {
     return shop;
   }
 
-  update(barbershopId: string, input: UpdateBarbershopInput): Promise<BarbershopSettings> {
+  async update(barbershopId: string, input: UpdateBarbershopInput): Promise<BarbershopSettings> {
+    if (input.reminderFirstHours !== undefined || input.reminderSecondHours !== undefined) {
+      const current = await this.get(barbershopId);
+      const first = input.reminderFirstHours ?? current.reminderFirstHours;
+      const second = input.reminderSecondHours ?? current.reminderSecondHours;
+      if (second >= first) throw new BadRequestException('El segundo recordatorio tiene que ser más cerca del turno que el primero');
+    }
     return this.prisma.barbershop.update({ where: { id: barbershopId }, data: input, select });
   }
 

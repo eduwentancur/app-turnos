@@ -42,6 +42,11 @@ const envSchema = z.object({
   /** Barbería a la que pertenece el número (por slug) */
   WHATSAPP_BARBERSHOP_SLUG: optional(z.string().min(1)),
   WHATSAPP_GRAPH_VERSION: z.string().regex(/^v\d+\.\d+$/).default('v25.0'),
+  /** Plantilla aprobada en Meta para los recordatorios (sin ella solo llegan si el cliente escribió en las últimas 24 h) */
+  WHATSAPP_REMINDER_TEMPLATE: optional(z.string().regex(/^[a-z0-9_]+$/, 'WHATSAPP_REMINDER_TEMPLATE: solo minúsculas, números y _')),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().min(2).default('es_AR'),
+  /** Desactiva el envío automático de recordatorios (ej. en una PC de pruebas) */
+  REMINDERS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 
   // Transcripción de audios (Whisper local, sin costo por uso)
   TRANSCRIPTION_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),

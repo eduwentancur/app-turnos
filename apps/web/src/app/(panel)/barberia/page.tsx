@@ -13,6 +13,10 @@ interface Settings {
   paymentAlias: string | null;
   paymentHolder: string | null;
   botPaused: boolean;
+  reminderFirstEnabled: boolean;
+  reminderFirstHours: number;
+  reminderSecondEnabled: boolean;
+  reminderSecondHours: number;
 }
 
 interface MutedPhone {
@@ -65,6 +69,7 @@ export default function BarbershopPage() {
       </div>
 
       <BotSection settings={settings} isOwner={isOwner} onSave={save} />
+      <RemindersSection settings={settings} isOwner={isOwner} onSave={save} />
       <MutedSection
         muted={muted}
         isOwner={isOwner}
@@ -127,6 +132,99 @@ function BotSection({
         />
       </div>
       {error && <Alert>{error}</Alert>}
+    </section>
+  );
+}
+
+const FIRST_HOURS = [3, 6, 12, 24, 48, 72];
+const SECOND_HOURS = [1, 2, 3, 4, 6, 12];
+const hoursLabel = (h: number) => (h === 1 ? "1 hora antes" : h % 24 === 0 ? `${h / 24 === 1 ? "1 día" : `${h / 24} días`} antes (${h} h)` : `${h} horas antes`);
+
+function RemindersSection({
+  settings,
+  isOwner,
+  onSave,
+}: {
+  settings: Settings;
+  isOwner: boolean;
+  onSave: (patch: Partial<Settings>) => Promise<Settings>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const update = async (patch: Partial<Settings>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onSave(patch);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rows = [
+    {
+      title: "Primer recordatorio",
+      enabledKey: "reminderFirstEnabled",
+      hoursKey: "reminderFirstHours",
+      options: FIRST_HOURS.filter((h) => h > settings.reminderSecondHours),
+    },
+    {
+      title: "Segundo recordatorio",
+      enabledKey: "reminderSecondEnabled",
+      hoursKey: "reminderSecondHours",
+      options: SECOND_HOURS.filter((h) => h < settings.reminderFirstHours),
+    },
+  ] as const;
+
+  return (
+    <section className={card}>
+      <div>
+        <h2 className="font-medium">⏰ Recordatorios automáticos</h2>
+        <p className="mt-1 text-sm text-stone-500">
+          El bot le escribe al cliente antes del turno con los botones &quot;Confirmo ✅&quot; y &quot;Cancelar turno&quot;. Si cancela, el horario
+          queda libre solo.
+        </p>
+      </div>
+      <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
+        {rows.map((row) => {
+          const enabled = settings[row.enabledKey];
+          const hours = settings[row.hoursKey];
+          const options = row.options.includes(hours as never) ? row.options : [...row.options, hours].sort((x, y) => x - y);
+          return (
+            <li key={row.title} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <Toggle
+                  checked={enabled}
+                  disabled={!isOwner || busy}
+                  label={row.title}
+                  onChange={(v) => void update({ [row.enabledKey]: v })}
+                />
+                <span className={`text-sm font-medium ${enabled ? "" : "text-stone-400"}`}>{row.title}</span>
+              </div>
+              <select
+                value={hours}
+                disabled={!isOwner || busy || !enabled}
+                onChange={(e) => void update({ [row.hoursKey]: Number(e.target.value) })}
+                className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-amber-600 disabled:opacity-50"
+              >
+                {options.map((h) => (
+                  <option key={h} value={h}>
+                    {hoursLabel(h)}
+                  </option>
+                ))}
+              </select>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <Alert>{error}</Alert>}
+      <p className="text-xs text-stone-500">
+        Si el turno se reservó con menos anticipación que el recordatorio, ese recordatorio no se manda (el cliente acaba de recibir la
+        confirmación).
+      </p>
     </section>
   );
 }

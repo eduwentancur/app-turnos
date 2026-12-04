@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env.validation.js';
-import { toCloudApiPayload } from './bot/cloud-api.mapper.js';
+import { toCloudApiPayload, toWhatsappRecipient } from './bot/cloud-api.mapper.js';
 import type { OutgoingMessage } from './bot/messages.js';
 import type { WhatsappAccount } from './whatsapp-account.resolver.js';
 
@@ -20,6 +20,37 @@ export class CloudApiClient {
     for (const message of messages) {
       await this.post(account, toCloudApiPayload(to, message));
     }
+  }
+
+  /**
+   * Envía una plantilla aprobada por Meta (necesaria para escribirle primero al cliente,
+   * fuera de las 24 h desde su último mensaje). `buttonPayloads` son los datos que vuelven
+   * cuando el cliente toca cada botón de respuesta rápida, en orden.
+   */
+  async sendTemplate(
+    account: WhatsappAccount,
+    to: string,
+    template: { name: string; language: string; bodyParams: string[]; buttonPayloads?: string[] },
+  ): Promise<void> {
+    await this.post(account, {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: toWhatsappRecipient(to),
+      type: 'template',
+      template: {
+        name: template.name,
+        language: { code: template.language },
+        components: [
+          { type: 'body', parameters: template.bodyParams.map((text) => ({ type: 'text', text })) },
+          ...(template.buttonPayloads ?? []).map((payload, index) => ({
+            type: 'button',
+            sub_type: 'quick_reply',
+            index: String(index),
+            parameters: [{ type: 'payload', payload }],
+          })),
+        ],
+      },
+    });
   }
 
   /** Marca el mensaje del cliente como leído y muestra "escribiendo…" mientras se procesa. */

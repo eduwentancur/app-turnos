@@ -17,6 +17,7 @@ export interface Appointment {
   guestName: string | null;
   groupId: string | null;
   cancelledAt: string | null;
+  confirmedByCustomerAt: string | null;
   createdAt: string;
 }
 

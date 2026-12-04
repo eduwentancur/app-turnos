@@ -25,6 +25,10 @@ export const updateBarbershopSchema = z
       .optional(),
     paymentHolder: optionalText(80),
     botPaused: z.boolean().optional(),
+    reminderFirstEnabled: z.boolean().optional(),
+    reminderFirstHours: z.number().int().min(3, 'El primer recordatorio va entre 3 y 72 h antes').max(72, 'El primer recordatorio va entre 3 y 72 h antes').optional(),
+    reminderSecondEnabled: z.boolean().optional(),
+    reminderSecondHours: z.number().int().min(1, 'El segundo recordatorio va entre 1 y 12 h antes').max(12, 'El segundo recordatorio va entre 1 y 12 h antes').optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'No hay cambios para guardar' });
 export type UpdateBarbershopInput = z.infer<typeof updateBarbershopSchema>;

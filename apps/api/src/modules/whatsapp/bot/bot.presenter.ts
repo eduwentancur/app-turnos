@@ -36,6 +36,14 @@ export function dayAndDate(date: string): string {
   return `${LONG_DAYS[dow(date)]} ${d}/${m}`;
 }
 
+/** Para recordatorios: "hoy", "mañana jueves 19/11" o "jueves 19/11". */
+export function relativeDay(date: string, today: string): string {
+  if (date === today) return 'hoy';
+  const [y, m, d] = today.split('-').map(Number);
+  const tomorrow = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return date === tomorrow ? `mañana ${dayAndDate(date)}` : dayAndDate(date);
+}
+
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /** Resumen de horarios agrupando días iguales: "Lun a Vie: 09:00 a 13:00 y 16:00 a 20:00" */

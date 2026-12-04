@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Alert, Button, Field } from "@/components/ui";
-import { errorMessage } from "@/lib/api-client";
+import { errorMessage, parseApiError } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth/auth-context";
 import { formatDate, formatPrice } from "@/lib/format";
 import { attendeeLabel, STATUS_LABEL, STATUS_STYLE, type Appointment } from "@/lib/appointments/types";
 import { SlotPicker } from "./slot-picker";
@@ -34,6 +35,19 @@ export function AppointmentDetail({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { apiFetch } = useAuth();
+  const [reminder, setReminder] = useState<{ busy: boolean; done?: string; error?: string }>({ busy: false });
+
+  async function sendReminder() {
+    setReminder({ busy: true });
+    try {
+      const res = await apiFetch(`/api/whatsapp/reminders/${a.id}`, { method: "POST", body: "{}" });
+      if (!res.ok) throw await parseApiError(res);
+      setReminder({ busy: false, done: "Recordatorio enviado por WhatsApp 📲" });
+    } catch (err) {
+      setReminder({ busy: false, error: errorMessage(err) });
+    }
+  }
 
   const active = a.status === "PENDING" || a.status === "CONFIRMED";
   const [openedAt] = useState(() => Date.now());
@@ -63,9 +77,14 @@ export function AppointmentDetail({
             {a.service.name} · {a.barber.name} · {formatPrice(a.price)}
           </p>
         </div>
-        <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[a.status]}`}>
-          {STATUS_LABEL[a.status]}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className={`rounded-md border px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[a.status]}`}>
+            {STATUS_LABEL[a.status]}
+          </span>
+          {a.confirmedByCustomerAt && active && (
+            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">✅ Confirmó que viene</span>
+          )}
+        </div>
       </div>
 
       <div className="rounded-xl bg-stone-50 p-4 text-sm">
@@ -101,6 +120,8 @@ export function AppointmentDetail({
       )}
 
       {error && <Alert>{error}</Alert>}
+      {reminder.done && <Alert tone="success">{reminder.done}</Alert>}
+      {reminder.error && <Alert>{reminder.error}</Alert>}
 
       {mode === "view" && (
         <div className="flex flex-wrap gap-2">
@@ -109,6 +130,11 @@ export function AppointmentDetail({
               <Button variant="secondary" onClick={() => setMode("reschedule")}>
                 Reprogramar
               </Button>
+              {!a.confirmedByCustomerAt && (
+                <Button variant="secondary" loading={reminder.busy} disabled={Boolean(reminder.done)} onClick={() => void sendReminder()}>
+                  📲 Enviar recordatorio
+                </Button>
+              )}
               <Button variant="dangerGhost" onClick={() => setMode("cancel")}>
                 Cancelar turno
               </Button>

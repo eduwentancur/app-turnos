@@ -20,5 +20,7 @@ export interface AppointmentResponse {
   /** Turnos reservados juntos comparten groupId */
   groupId: string | null;
   cancelledAt: string | null;
+  /** El cliente confirmó asistencia desde el recordatorio */
+  confirmedByCustomerAt: string | null;
   createdAt: string;
 }

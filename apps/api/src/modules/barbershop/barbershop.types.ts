@@ -7,6 +7,10 @@ export interface BarbershopSettings {
   paymentAlias: string | null;
   paymentHolder: string | null;
   botPaused: boolean;
+  reminderFirstEnabled: boolean;
+  reminderFirstHours: number;
+  reminderSecondEnabled: boolean;
+  reminderSecondHours: number;
 }
 
 export interface MutedPhone {

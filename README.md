@@ -234,6 +234,17 @@ Panel → **Barbería y bot** (solo OWNER edita):
 
 El bot entiende formas coloquiales de cancelar ("che, me bajo", "no llego", "se me complicó", "suspendé lo del viernes") y de cambiar ("pasalo para más tarde", "correlo al sábado"), y respuestas escritas de sí/no ("dale", "no, dejalo").
 
+### Recordatorios automáticos
+
+Cada 5 minutos el backend (`RemindersService`, `@nestjs/schedule`) busca turnos activos y manda por WhatsApp un recordatorio con los botones **Confirmo ✅** / **Cancelar turno**:
+
+- Dos recordatorios configurables por el dueño en **Barbería y bot** (por defecto 24 h y 2 h antes; se puede apagar cada uno).
+- No se manda si el turno se reservó con menos anticipación que el recordatorio, ni el primero si ya es momento del segundo. En reservas de varias personas va uno solo.
+- Cada envío se marca antes de salir: nunca se repite. Reprogramar un turno reinicia sus recordatorios.
+- El cliente puede tocar los botones o escribir ("dale", "ahí estoy" / "me bajo"). Confirmar marca el turno con ✅ en el panel; cancelar libera el horario.
+- Requiere la plantilla `recordatorio_turno` aprobada en Meta (ver `docs/whatsapp-setup.md`, sección 6). Sin ella solo llega a quien escribió en las últimas 24 h.
+- Manual: `POST /api/whatsapp/reminders/:appointmentId` (botón **Enviar recordatorio** en el detalle del turno; `?simulate=true` para probar en el simulador).
+
 ### Aviso de turno nuevo en el panel
 
 El panel consulta `GET /api/appointments/recent?since=…` cada 15 s y muestra un aviso (y el sonido elegido en **Aviso** del menú lateral: campanita, una voz que dice "Nuevo turno. Juan, mañana a las 17:30", ambas o sin sonido; se guarda por navegador) cuando entra un turno por WhatsApp. Pensado para dejar el panel abierto en una tablet en el local.

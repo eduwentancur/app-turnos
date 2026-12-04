@@ -47,6 +47,13 @@ model Barbershop {
   paymentHolder     String?
   /// Bot en pausa: no responde a nadie (el dueño contesta a mano)
   botPaused         Boolean  @default(false)
+  /// Recordatorios automáticos por WhatsApp (configurables por el dueño)
+  reminderFirstEnabled  Boolean @default(true)
+  /// Horas antes del turno del primer recordatorio (ej. 24)
+  reminderFirstHours    Int     @default(24)
+  reminderSecondEnabled Boolean @default(true)
+  /// Horas antes del turno del segundo recordatorio (ej. 2)
+  reminderSecondHours   Int     @default(2)
   createdAt         DateTime @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime @updatedAt @db.Timestamptz(3)
 
@@ -219,6 +226,11 @@ model Appointment {
   groupId        String?           @db.Uuid
   notes          String?
   cancelledAt    DateTime?         @db.Timestamptz(3)
+  /// Recordatorios enviados (para no repetirlos)
+  reminderFirstSentAt  DateTime?   @db.Timestamptz(3)
+  reminderSecondSentAt DateTime?   @db.Timestamptz(3)
+  /// El cliente tocó "Confirmo" en un recordatorio
+  confirmedByCustomerAt DateTime?  @db.Timestamptz(3)
   createdAt      DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
 
@@ -231,6 +243,7 @@ model Appointment {
   @@index([barberId, startsAt])
   @@index([customerId])
   @@index([groupId])
+  @@index([status, startsAt])
   @@map("appointments")
 }
 

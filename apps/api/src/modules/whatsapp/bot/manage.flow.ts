@@ -3,7 +3,7 @@ import { AppointmentsService } from '../../appointments/appointments.service.js'
 import type { AppointmentResponse } from '../../appointments/appointments.types.js';
 import { BookingFlow } from './booking.flow.js';
 import { buttons, list, LIMITS } from './messages.js';
-import { shortDate } from './bot.presenter.js';
+import { firstName, shortDate } from './bot.presenter.js';
 import { IDS, prefixed, type BotContext, type FlowResult, type Turn } from './bot.types.js';
 
 /** "Mis turnos", "Cambiar un turno" y "Cancelar un turno". */
@@ -167,6 +167,26 @@ export class ManageFlow {
       }
       throw error;
     }
+  }
+
+  /** Botón "Confirmo" (o un "dale") en respuesta a un recordatorio. */
+  async confirmAttendance(turn: Turn, appointmentId: string): Promise<FlowResult> {
+    const a = (await this.upcoming(turn)).find((x) => x.id === appointmentId);
+    if (!a) {
+      return { state: 'IDLE', ctx: {}, replies: [this.booking.backToMenu('Ese turno ya no está vigente. Si querés, sacá uno nuevo 👇')] };
+    }
+    await this.appointments.confirmByCustomer(turn.barbershopId, a.id);
+    const name = turn.customer ? `, ${firstName(turn.customer.name)}` : '';
+    return {
+      state: 'IDLE',
+      ctx: {},
+      replies: [this.booking.backToMenu(`¡Joya${name}! Te esperamos el ${shortDate(a.localDate)} a las ${a.localStart} 💈`)],
+    };
+  }
+
+  /** Botón "Cancelar turno" (o un "me bajo") en respuesta a un recordatorio. */
+  cancelFromReminder(turn: Turn, appointmentId: string): Promise<FlowResult> {
+    return this.onAppointment({ ...turn, ctx: { mode: 'cancel' } }, appointmentId);
   }
 
   onCancelNo(): FlowResult {

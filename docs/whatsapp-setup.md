@@ -58,6 +58,39 @@ Tocá **Verificar y guardar**. Después, en **Campos del webhook**, suscribite a
 Desde tu celular, mandale **"hola"** al número de prueba (aparece en *Configuración de la API → De*).
 El bot responde con el menú. Los turnos que reserves aparecen en el panel con 📲.
 
+## 6. Plantilla para los recordatorios
+
+WhatsApp solo deja escribirle **primero** a un cliente (sin que haya mandado un mensaje en las últimas 24 h) usando una **plantilla aprobada por Meta**. Los recordatorios la necesitan.
+
+1. En developers.facebook.com → tu app → **WhatsApp → Plantillas de mensajes** (o en business.facebook.com → **WhatsApp Manager → Plantillas**) → **Crear plantilla**.
+2. Categoría: **Utilidad**. Nombre: `recordatorio_turno`. Idioma: **Español (ARG)**.
+3. Cuerpo (copiá tal cual, con las variables):
+
+   ```
+   ¡Hola, {{1}}! Te recordamos tu turno en {{2}} 💈
+
+   ✂️ {{3}}
+   📅 {{4}} a las {{5}}
+
+   ¿Venís?
+   ```
+
+   Ejemplos para las variables (Meta los pide): `Juan`, `Barbería B.F`, `Corte de cabello`, `mañana jueves 19/11`, `16:30`.
+4. Botones → **Respuesta rápida** (dos):
+   - `Confirmo ✅`
+   - `Cancelar turno`
+5. Enviá a revisión. Las de utilidad suelen aprobarse en minutos.
+6. Cuando esté **Aprobada**, en `apps/api/.env`:
+
+   ```
+   WHATSAPP_REMINDER_TEMPLATE=recordatorio_turno
+   WHATSAPP_TEMPLATE_LANGUAGE=es_AR
+   ```
+
+   y reiniciá `pnpm dev`.
+
+Las horas de cada recordatorio (por defecto 24 h y 2 h antes) se configuran en el panel → **Barbería y bot → Recordatorios automáticos**. Desde el detalle de un turno también se puede **Enviar recordatorio** a mano.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable |

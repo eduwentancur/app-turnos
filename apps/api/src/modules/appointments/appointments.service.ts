@@ -178,7 +178,8 @@ export class AppointmentsService {
     try {
       const updated = await this.prisma.appointment.update({
         where: { id },
-        data: { startsAt: input.startsAt, endsAt, barberId },
+        // Nuevo horario: los recordatorios y la confirmación vuelven a empezar
+        data: { startsAt: input.startsAt, endsAt, barberId, reminderFirstSentAt: null, reminderSecondSentAt: null, confirmedByCustomerAt: null },
         include,
       });
       return this.toResponse(updated, tz);
@@ -307,7 +308,7 @@ export class AppointmentsService {
           rows.push(
             await tx.appointment.update({
               where: { id: a.id },
-              data: { startsAt: s, endsAt: new Date(cursor), barberId: free[0] },
+              data: { startsAt: s, endsAt: new Date(cursor), barberId: free[0], reminderFirstSentAt: null, reminderSecondSentAt: null, confirmedByCustomerAt: null },
               include,
             }),
           );
@@ -326,6 +327,20 @@ export class AppointmentsService {
     const results = [];
     for (const a of active) results.push(await this.cancel(barbershopId, a.id, input));
     return results;
+  }
+
+  /**
+   * El cliente confirmó que viene (botón "Confirmo" del recordatorio).
+   * Si el turno es parte de una reserva en grupo, se confirman todos.
+   */
+  async confirmByCustomer(barbershopId: string, id: string): Promise<AppointmentResponse[]> {
+    const tz = await this.timezone(barbershopId);
+    const current = await this.getOwned(barbershopId, id);
+    this.assertActive(current.status);
+    const where = current.groupId ? { barbershopId, groupId: current.groupId, status: { in: [...ACTIVE] } } : { id };
+    await this.prisma.appointment.updateMany({ where, data: { confirmedByCustomerAt: new Date() } });
+    const rows = await this.prisma.appointment.findMany({ where, include, orderBy: { startsAt: 'asc' } });
+    return rows.map((r) => this.toResponse(r, tz));
   }
 
   /** Cancela y libera el horario (la constraint solo considera turnos activos). */
@@ -464,6 +479,7 @@ export class AppointmentsService {
       guestName: a.guestName,
       groupId: a.groupId,
       cancelledAt: a.cancelledAt?.toISOString() ?? null,
+      confirmedByCustomerAt: a.confirmedByCustomerAt?.toISOString() ?? null,
       createdAt: a.createdAt.toISOString(),
     };
   }
