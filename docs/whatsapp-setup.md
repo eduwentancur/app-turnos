@@ -75,7 +75,7 @@ WhatsApp solo deja escribirle **primero** a un cliente (sin que haya mandado un 
    Si no podés venir, avisanos con el botón de abajo.
    ```
 
-   Ejemplos para las variables (Meta los pide): `Juan`, `Barbería B.F`, `Corte de cabello`, `mañana jueves 19/11`, `16:30`.
+   Ejemplos para las variables (Meta los pide): `Juan`, `Barbería B.F`, `Corte de cabello`, `Mañana 19/11`, `16:30`.
 4. Botones → **Respuesta rápida** (dos):
    - `Confirmo ✅`
    - `Cancelar turno`

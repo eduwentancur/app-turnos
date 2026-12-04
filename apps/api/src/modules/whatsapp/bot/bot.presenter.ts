@@ -36,12 +36,16 @@ export function dayAndDate(date: string): string {
   return `${LONG_DAYS[dow(date)]} ${d}/${m}`;
 }
 
-/** Para recordatorios: "hoy", "mañana jueves 19/11" o "jueves 19/11". */
+/** Para recordatorios: "Hoy 04/12", "Mañana 05/12" o "Jueves 19/11". */
 export function relativeDay(date: string, today: string): string {
-  if (date === today) return 'hoy';
-  const [y, m, d] = today.split('-').map(Number);
-  const tomorrow = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
-  return date === tomorrow ? `mañana ${dayAndDate(date)}` : dayAndDate(date);
+  const [, m, d] = date.split('-');
+  const ddmm = `${d}/${m}`;
+  if (date === today) return `Hoy ${ddmm}`;
+  const [y, mo, da] = today.split('-').map(Number);
+  const tomorrow = new Date(Date.UTC(y, mo - 1, da + 1)).toISOString().slice(0, 10);
+  if (date === tomorrow) return `Mañana ${ddmm}`;
+  const weekday = LONG_DAYS[dow(date)];
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${ddmm}`;
 }
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;

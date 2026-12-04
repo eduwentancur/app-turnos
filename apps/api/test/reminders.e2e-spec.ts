@@ -100,7 +100,7 @@ describe('Recordatorios automáticos (e2e)', () => {
       buttonPayloads: [`REMIND_OK:${a.id}`, `REMIND_CANCEL:${a.id}`],
     });
     expect(templates[0].bodyParams.slice(0, 3)).toEqual(['Juan', 'Barbería B.F', 'Corte']);
-    expect(templates[0].bodyParams[3]).toMatch(/^(hoy|mañana)/);
+    expect(templates[0].bodyParams[3]).toMatch(/^(Hoy|Mañana) \d{2}\/\d{2}$/);
 
     expect(await reminders.sendDue(new Date(), tenant.barbershopId)).toBe(0);
     const stored = await prisma.appointment.findUniqueOrThrow({ where: { id: a.id } });
