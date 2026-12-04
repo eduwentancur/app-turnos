@@ -33,6 +33,8 @@ model Barbershop {
   id                String   @id @default(uuid()) @db.Uuid
   name              String
   slug              String   @unique
+  /// Rubro: BARBERSHOP, HAIR_SALON, NAILS, BEAUTY, WAXING u OTHER (cambia palabras y emojis del bot)
+  businessType      String   @default("BARBERSHOP")
   timezone          String   @default("America/Argentina/Buenos_Aires")
   address           String?
   phone             String?

@@ -2,6 +2,7 @@ export interface BarbershopSettings {
   id: string;
   name: string;
   slug: string;
+  businessType: string;
   address: string | null;
   phone: string | null;
   paymentAlias: string | null;

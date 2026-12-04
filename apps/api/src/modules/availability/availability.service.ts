@@ -193,7 +193,7 @@ export class AvailabilityService {
       select: { id: true },
     });
     if (barberId && barbers.length === 0) {
-      throw new NotFoundException('El barbero no existe o no realiza este servicio');
+      throw new NotFoundException('El profesional no existe o no realiza este servicio');
     }
 
     const barberIds = barbers.map((b) => b.id);

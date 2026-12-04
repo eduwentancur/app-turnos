@@ -8,6 +8,7 @@ import { Alert, Button, Field, Spinner, Toggle } from "@/components/ui";
 interface Settings {
   id: string;
   name: string;
+  businessType: string;
   address: string | null;
   phone: string | null;
   paymentAlias: string | null;
@@ -25,9 +26,18 @@ interface MutedPhone {
   label: string | null;
 }
 
+const BUSINESS_TYPES = [
+  { value: "BARBERSHOP", label: "💈 Barbería" },
+  { value: "HAIR_SALON", label: "💇‍♀️ Peluquería" },
+  { value: "NAILS", label: "💅 Uñas / Manicura" },
+  { value: "BEAUTY", label: "✨ Estética" },
+  { value: "WAXING", label: "✨ Depilación" },
+  { value: "OTHER", label: "📅 Otro" },
+];
+
 const card = "space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm";
 
-export default function BarbershopPage() {
+export default function BusinessPage() {
   const { user, apiFetch } = useAuth();
   const isOwner = user?.role === "OWNER";
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -64,7 +74,7 @@ export default function BarbershopPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Barbería y bot</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Negocio y bot</h1>
         <p className="mt-1 text-sm text-stone-500">Datos que ve el cliente en WhatsApp y cuándo responde el bot.</p>
       </div>
 
@@ -314,6 +324,7 @@ function DetailsSection({
 }) {
   const [form, setForm] = useState({
     name: settings.name,
+    businessType: settings.businessType,
     address: settings.address ?? "",
     phone: settings.phone ?? "",
     paymentAlias: settings.paymentAlias ?? "",
@@ -343,11 +354,28 @@ function DetailsSection({
 
   return (
     <form onSubmit={submit} noValidate className={card}>
-      <h2 className="font-medium">Datos de la barbería</h2>
+      <h2 className="font-medium">Datos del negocio</h2>
       {error && <Alert>{error}</Alert>}
       {saved && <Alert tone="success">Cambios guardados.</Alert>}
       <fieldset disabled={!isOwner} className="space-y-4">
         <Field label="Nombre" value={form.name} onChange={set("name")} />
+        <label className="block">
+          <span className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium text-stone-700">
+            Rubro
+            <span className="text-xs font-normal text-stone-400">Cambia cómo habla el bot (barbero, estilista, manicurista…)</span>
+          </span>
+          <select
+            value={form.businessType}
+            onChange={set("businessType")}
+            className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-600"
+          >
+            {BUSINESS_TYPES.map((b) => (
+              <option key={b.value} value={b.value}>
+                {b.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <Field label="Dirección" hint="El bot la manda con el link de Google Maps" value={form.address} onChange={set("address")} />
         <Field label="Teléfono" value={form.phone} onChange={set("phone")} />
         <div className="grid gap-4 sm:grid-cols-2">

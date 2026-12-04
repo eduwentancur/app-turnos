@@ -73,7 +73,7 @@ export function ServiceForm({ initial, onSubmit, onCancel }: Props) {
 
       <Field
         label="Nombre"
-        placeholder="Ej: Corte + Barba"
+        placeholder="Ej: Corte + Barba, Semipermanente…"
         value={name}
         maxLength={SERVICE_NAME_MAX}
         onChange={(e) => setName(e.target.value)}

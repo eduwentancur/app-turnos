@@ -4,6 +4,7 @@ import { AvailabilityService } from '../../availability/availability.service.js'
 import { AppointmentsService } from '../../appointments/appointments.service.js';
 import { ServicesService } from '../../services/services.service.js';
 import { buttons, list, text, LIMITS, type ListRow, type OutgoingMessage } from './messages.js';
+import { capitalize } from '../../../common/business-type.js';
 import { duration, firstName, longDate, price, shortDate, paymentText } from './bot.presenter.js';
 import { IDS, prefixed, type BotContext, type FlowResult, type Turn } from './bot.types.js';
 import type { Interpretation } from './interpreter.js';
@@ -192,7 +193,7 @@ export class BookingFlow {
     return {
       state: 'PICK_BARBER',
       ctx: { ...ctx, barberId: undefined },
-      replies: [list('¿Con quién te querés atender?', 'Ver barberos', [{ rows }])],
+      replies: [list('¿Con quién te querés atender?', `Ver ${turn.vocab.professionals}`.slice(0, 20), [{ rows }])],
     };
   }
 
@@ -201,7 +202,7 @@ export class BookingFlow {
       const ok = (await this.barbersFor(turn.barbershopId, [turn.ctx.serviceId!, ...this.extraServices(turn.ctx)])).some(
         (b) => b.id === barberId,
       );
-      if (!ok) return this.withNotice('Ese barbero no está disponible.', await this.onService(turn, turn.ctx.serviceId!));
+      if (!ok) return this.withNotice(`Ese ${turn.vocab.professional} no está disponible.`, await this.onService(turn, turn.ctx.serviceId!));
     }
     return this.afterBarber(turn, { ...turn.ctx, barberId });
   }
@@ -285,7 +286,7 @@ export class BookingFlow {
       sections.at(-1)!.rows.push({ id: prefixed('MORE', page + 1), title: 'Ver más horarios ›' });
     }
 
-    const body = `Elegí la hora para el ${shortDate(day.date)} 💈`;
+    const body = `Elegí la hora para el ${shortDate(day.date)} ${turn.vocab.emoji}`;
     return {
       state: 'PICK_SLOT',
       ctx: { ...ctx, page },
@@ -345,7 +346,7 @@ export class BookingFlow {
       `Servicio: ${service?.name}\n` +
       `Fecha: ${longDate(ctx.date!)}\n` +
       `Hora: ${time}\n` +
-      (barber ? `Barbero: ${barber.name}\n` : '') +
+      (barber ? `${capitalize(turn.vocab.professional)}: ${barber.name}\n` : '') +
       `Precio: ${price(Number(service?.price ?? 0))}`;
     return {
       state: 'CONFIRM',
@@ -388,7 +389,7 @@ export class BookingFlow {
     const isReschedule = ctx.mode === 'reschedule';
     const body =
       `${isReschedule ? 'Nuevos horarios' : 'Revisá los turnos'} del ${longDate(ctx.date!)}:\n\n${lines.join('\n')}\n\n` +
-      (barber ? `Barbero: ${barber.name}\n` : '') +
+      (barber ? `${capitalize(turn.vocab.professional)}: ${barber.name}\n` : '') +
       (isReschedule ? '' : `Total: ${price(total)}`);
     return {
       state: 'CONFIRM',
@@ -434,7 +435,7 @@ export class BookingFlow {
         const message =
           `¡Hola, ${firstName(created[0].customer.name)}! Los turnos quedaron confirmados.\n\n` +
           `Fecha: ${longDate(created[0].localDate)}.\n${lines.join('\n')}\n` +
-          `Barbero: ${created[0].barber.name}.\n\n¡Los esperamos!` +
+          `${capitalize(turn.vocab.professional)}: ${created[0].barber.name}.\n\n¡Los esperamos!` +
           (await this.paymentNote(turn.barbershopId));
         return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(message)] };
       }
@@ -471,7 +472,7 @@ export class BookingFlow {
         `Servicio: ${created.service.name}.\n` +
         `Fecha: ${longDate(created.localDate)}.\n` +
         `Hora: ${created.localStart}.\n` +
-        `Barbero: ${created.barber.name}.\n\n` +
+        `${capitalize(turn.vocab.professional)}: ${created.barber.name}.\n\n` +
         `¡Te esperamos!` +
         (await this.paymentNote(turn.barbershopId));
       return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(message)] };

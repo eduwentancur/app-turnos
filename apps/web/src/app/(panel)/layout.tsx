@@ -12,8 +12,9 @@ const NAV = [
   { href: "/turnos", label: "Turnos", ready: true },
   { href: "/servicios", label: "Servicios", ready: true },
   { href: "/horarios", label: "Horarios", ready: true },
+  { href: "/profesionales", label: "Profesionales", ready: true },
   { href: "/clientes", label: "Clientes", ready: true },
-  { href: "/barberia", label: "Barbería y bot", ready: true },
+  { href: "/negocio", label: "Negocio y bot", ready: true },
   { href: "/simulador", label: "Simulador WhatsApp", ready: true },
   { href: "/cuenta", label: "Mi cuenta", ready: true },
 ];

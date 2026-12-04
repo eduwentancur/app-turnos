@@ -106,6 +106,18 @@ const RESCHEDULE_STRONG_RE = /\b(cambialo|cambiamelo|cambiame|movelo|moveme|pasa
 // Verbos genéricos ("cambiar", "pasar"): solo si habla del turno u horario ("quiero pasar el viernes" es reservar)
 const RESCHEDULE_WEAK_RE = /\b(cambi\w*|mover|adelant\w*)\b/;
 
+// Palabras que por sí solas hablan de un turno ("quiero" o "necesito" solos no: "quiero ir al fútbol")
+const BOOK_RE = new RegExp(
+  `\\b(${[
+    'turnos?', 'reserv\\w*', 'agend\\w*', 'hay lugar', 'tenes lugar', 'tenes un lugar', 'tenes hueco', 'disponible', 'disponibilidad',
+    'atendes', 'atienden', 'cortarme', 'cortar el pelo', 'me corto', 'pelarme', 'rapar\\w*',
+    // Otros rubros: peluquería, uñas, estética, depilación
+    'hacerme (?:el|la|los|las|un|una|unas)', 'peinad\\w*', 'peinarme', 'unas', 'manicur\\w*', 'pedicur\\w*', 'esmaltad\\w*',
+    'semipermanente', 'kapping', 'depil\\w*', 'tintur\\w*', 'tenirme', 'alisad\\w*', 'mechas', 'keratina', 'cejas', 'pestanas',
+    'limpieza facial', 'masaje\\w*',
+  ].join('|')})\\b`,
+);
+
 function detectIntent(t: string): Intent | undefined {
   // "no llego, pasalo para más tarde" es cambiar, no cancelar
   if (RESCHEDULE_STRONG_RE.test(t)) return 'reschedule';
@@ -123,8 +135,7 @@ function detectIntent(t: string): Intent | undefined {
   if (/\b(donde|direccion|ubicacion|ubicados|como llego|horario de atencion|horarios de atencion|a que hora abren|hasta que hora)\b/.test(t)) {
     return 'info';
   }
-  // Palabras que por sí solas hablan de un turno ("quiero" o "necesito" solos no: "quiero ir al fútbol")
-  if (/\b(turnos?|reserv\w*|agend\w*|hay lugar|tenes lugar|tenes un lugar|tenes hueco|disponible|disponibilidad|atendes|atienden|cortarme|cortar el pelo|me corto|pelarme|rapar\w*)\b/.test(t)) {
+  if (BOOK_RE.test(t)) {
     return 'book';
   }
   if (/^(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(t)) return 'greeting';

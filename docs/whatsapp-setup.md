@@ -89,7 +89,7 @@ WhatsApp solo deja escribirle **primero** a un cliente (sin que haya mandado un 
 
    y reiniciá `pnpm dev`.
 
-Las horas de cada recordatorio (por defecto 24 h y 2 h antes) se configuran en el panel → **Barbería y bot → Recordatorios automáticos**. Desde el detalle de un turno también se puede **Enviar recordatorio** a mano.
+Las horas de cada recordatorio (por defecto 24 h y 2 h antes) se configuran en el panel → **Negocio y bot → Recordatorios automáticos**. Desde el detalle de un turno también se puede **Enviar recordatorio** a mano.
 
 ## Problemas comunes
 

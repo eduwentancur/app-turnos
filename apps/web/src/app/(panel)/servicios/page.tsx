@@ -75,7 +75,7 @@ export default function ServicesPage() {
           <p className="text-3xl">💈</p>
           <p className="mt-3 font-medium">Todavía no hay servicios</p>
           <p className="mt-1 text-sm text-stone-500">
-            Ej: Corte (30 min), Barba (20 min), Corte + Barba (45 min).
+            Ej: Corte (30 min), Corte + Barba (45 min), Semipermanente (60 min), Limpieza facial (45 min).
           </p>
           {canEdit && (
             <Button className="mt-5" onClick={() => setEditing({ mode: "create" })}>

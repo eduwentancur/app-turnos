@@ -4,6 +4,7 @@ import { Interval } from '@nestjs/schedule';
 import type { Env } from '../../config/env.validation.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { utcToLocal } from '../../common/time.js';
+import { vocabularyFor } from '../../common/business-type.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { CloudApiClient } from './cloud-api.client.js';
 import { WhatsappAccountResolver, type WhatsappAccount } from './whatsapp-account.resolver.js';
@@ -34,6 +35,7 @@ const include = {
     select: {
       name: true,
       timezone: true,
+      businessType: true,
       reminderFirstEnabled: true,
       reminderFirstHours: true,
       reminderSecondEnabled: true,
@@ -160,7 +162,7 @@ export class RemindersService {
       return { delivered: false, message: reminder.fallback };
     }
     const account = await this.accounts.forBarbershop(barbershopId);
-    if (!account) throw new ServiceUnavailableException('WhatsApp no está configurado para esta barbería');
+    if (!account) throw new ServiceUnavailableException('WhatsApp no está configurado para este negocio');
     const delivered = await this.deliver(account, reminder);
     if (!delivered) {
       throw new ServiceUnavailableException(
@@ -184,7 +186,8 @@ export class RemindersService {
       kind === 'second' && soon
         ? `¡${name}, te esperamos en un rato en ${a.barbershop.name}!`
         : `¡Hola, ${name}! Te recordamos tu turno en ${a.barbershop.name}`;
-    const body = `${intro} 💈\n\n✂️ ${a.service.name}\n📅 ${day} a las ${local.time}\n\nSi no podés venir, avisanos con el botón de abajo.`;
+    const vocab = vocabularyFor(a.barbershop.businessType);
+    const body = `${intro} ${vocab.emoji}\n\n${vocab.serviceEmoji} ${a.service.name}\n📅 ${day} a las ${local.time}\n\nSi no podés venir, avisanos con el botón de abajo.`;
     return {
       appointmentId: a.id,
       phone: a.customer.phone,

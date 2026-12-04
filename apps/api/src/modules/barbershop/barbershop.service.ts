@@ -9,6 +9,7 @@ const select = {
   id: true,
   name: true,
   slug: true,
+  businessType: true,
   address: true,
   phone: true,
   paymentAlias: true,

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { normalizePhone } from '../../../common/phone.js';
+import { vocabularyFor } from '../../../common/business-type.js';
 import { isUniqueViolation } from '../../../common/prisma-errors.js';
 import { BarbershopService } from '../../barbershop/barbershop.service.js';
 import { CustomersService } from '../../customers/customers.service.js';
@@ -90,6 +91,7 @@ export class BotService {
       where: { barbershopId_phone: { barbershopId, phone } },
     });
     const customer = await this.customers.findByPhone(barbershopId, phone);
+    const shop = await this.prisma.barbershop.findUnique({ where: { id: barbershopId }, select: { businessType: true } });
 
     let state = (conversation?.state as BotState | undefined) ?? 'IDLE';
     let ctx = (conversation?.context as BotContext | undefined) ?? {};
@@ -109,6 +111,7 @@ export class BotService {
       customer: customer ? { id: customer.id, name: customer.name } : null,
       state,
       ctx,
+      vocab: vocabularyFor(shop?.businessType),
     };
 
     let result: FlowResult;
@@ -336,7 +339,7 @@ export class BotService {
       select: { name: true, paymentAlias: true },
     });
     const name = turn.customer?.name ?? turn.profileName;
-    const body = `¡Buenas${name ? `, ${firstName(name)}` : ''}! 👋 Te habla el asistente de ${shop?.name ?? 'la barbería'} 💈\n¿Qué andás necesitando?`;
+    const body = `¡Buenas${name ? `, ${firstName(name)}` : ''}! 👋 Te habla el asistente de ${shop?.name ?? turn.vocab.place} ${turn.vocab.emoji}\n¿Qué andás necesitando?`;
     return {
       state: 'IDLE',
       ctx: {},
@@ -366,7 +369,7 @@ export class BotService {
   private async servicesInfo(turn: Turn): Promise<FlowResult> {
     const active = await this.services.list(turn.barbershopId, { includeInactive: false });
     const lines = active.map((s) => `• ${s.name} — ${price(s.price)} (${duration(s.durationMinutes)})`);
-    const body = active.length ? `💈 Servicios y precios:\n\n${lines.join('\n')}` : 'Todavía no hay servicios cargados.';
+    const body = active.length ? `${turn.vocab.emoji} Servicios y precios:\n\n${lines.join('\n')}` : 'Todavía no hay servicios cargados.';
     return {
       state: 'IDLE',
       ctx: {},
@@ -407,7 +410,7 @@ export class BotService {
     });
     const body = shop?.paymentAlias
       ? paymentText(shop.paymentAlias, shop.paymentHolder)
-      : 'El pago se hace en el local, después del corte 💈';
+      : `El pago se hace en el local, después de la atención ${turn.vocab.emoji}`;
     return {
       state: 'IDLE',
       ctx: {},

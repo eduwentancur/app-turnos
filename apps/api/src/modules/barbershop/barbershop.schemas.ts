@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BUSINESS_TYPES } from '../../common/business-type.js';
 
 const optionalText = (max: number) =>
   z
@@ -11,7 +12,8 @@ const optionalText = (max: number) =>
 
 export const updateBarbershopSchema = z
   .object({
-    name: z.string().trim().min(2, 'Ingresá el nombre de la barbería').max(80).optional(),
+    name: z.string().trim().min(2, 'Ingresá el nombre del negocio').max(80).optional(),
+    businessType: z.enum(BUSINESS_TYPES, 'Rubro inválido').optional(),
     address: optionalText(160),
     phone: optionalText(25),
     /** Alias de Mercado Pago o del banco, ej. "barberia.bf.mp" */

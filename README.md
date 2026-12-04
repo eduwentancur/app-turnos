@@ -223,9 +223,9 @@ seguidos con el mismo barbero** y se confirma con un único botón. La reserva e
 - Si el horario se ocupa entre que el cliente lo elige y confirma, se le ofrecen los horarios actualizados.
 - El calendario del panel se actualiza solo cada 30 s y avisa cuando entra un turno por WhatsApp (📲).
 
-### Barbería y bot (pausa, números silenciados, alias)
+### Negocio y bot (pausa, números silenciados, alias)
 
-Panel → **Barbería y bot** (solo OWNER edita):
+Panel → **Negocio y bot** (solo OWNER edita):
 
 - **Pausar el bot**: deja de responder a todos; los mensajes quedan para el dueño.
 - **Números silenciados**: amigos, familia, proveedores. El webhook ni marca como leído ni contesta.
@@ -234,11 +234,20 @@ Panel → **Barbería y bot** (solo OWNER edita):
 
 El bot entiende formas coloquiales de cancelar ("che, me bajo", "no llego", "se me complicó", "suspendé lo del viernes") y de cambiar ("pasalo para más tarde", "correlo al sábado"), y respuestas escritas de sí/no ("dale", "no, dejalo").
 
+### Rubros y profesionales (vender a otros negocios)
+
+El sistema sirve para cualquier negocio con turnos: barbería, peluquería, uñas, estética, depilación u otro.
+
+- **Rubro** (panel → **Negocio y bot**): cambia cómo habla el bot con el cliente: barbero / estilista / manicurista / profesional, emojis (💈 💇‍♀️ 💅 ✨) y cómo se nombra el lugar. Campo `businessType` en `barbershops`; vocabulario en `src/common/business-type.ts`.
+- El intérprete entiende pedidos de otros rubros ("hacerme las uñas", "semipermanente", "peinado", "depilación", "kapping"…).
+- **Profesionales** (panel → **Profesionales**, API `/api/barbers`): alta, edición, servicios que hace cada uno, horario propio (o el general del negocio), activar/desactivar. No deja desactivar al último activo ni a alguien con turnos por delante; con historial se desactiva en lugar de borrarse.
+- La plantilla de recordatorio de Meta conviene dejarla neutra (sin 💈) para usar la misma en todos los rubros.
+
 ### Recordatorios automáticos
 
 Cada 5 minutos el backend (`RemindersService`, `@nestjs/schedule`) busca turnos activos y manda por WhatsApp un recordatorio con los botones **Confirmo ✅** / **Cancelar turno**:
 
-- Dos recordatorios configurables por el dueño en **Barbería y bot** (por defecto 24 h y 2 h antes; se puede apagar cada uno).
+- Dos recordatorios configurables por el dueño en **Negocio y bot** (por defecto 24 h y 2 h antes; se puede apagar cada uno).
 - No se manda si el turno se reservó con menos anticipación que el recordatorio, ni el primero si ya es momento del segundo. En reservas de varias personas va uno solo.
 - Cada envío se marca antes de salir: nunca se repite. Reprogramar un turno reinicia sus recordatorios.
 - El cliente puede tocar los botones o escribir ("dale", "ahí estoy" / "me bajo"). Confirmar marca el turno con ✅ en el panel; cancelar libera el horario.

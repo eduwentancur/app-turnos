@@ -6,8 +6,8 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth/auth-context";
 
 export const metadata: Metadata = {
-  title: "App Turnos",
-  description: "Panel de gestión de turnos de la barbería",
+  title: "Turnito",
+  description: "Panel de gestión de turnos",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -80,4 +80,12 @@ describe('Barbería: datos, alias de pago y silencio del bot (e2e)', () => {
     await as(owner).patch('/api/barbershop', { botPaused: false }).expect(200);
     expect((await say('hola', '5493764888000')).replies.length).toBeGreaterThan(0);
   });
+
+  it('el rubro cambia las palabras y emojis del bot', async () => {
+    await as(owner).patch('/api/barbershop', { businessType: 'NAILS' }).expect(200);
+    const r = await say('hola', '5493764888000');
+    expect(bodyOf(r.replies[r.replies.length - 1])).toContain('💅');
+    await as(owner).patch('/api/barbershop', { businessType: 'PANADERIA' }).expect(400);
+    await as(owner).patch('/api/barbershop', { businessType: 'BARBERSHOP' }).expect(200);
+  });
 });

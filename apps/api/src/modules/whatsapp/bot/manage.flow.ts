@@ -180,7 +180,7 @@ export class ManageFlow {
     return {
       state: 'IDLE',
       ctx: {},
-      replies: [this.booking.backToMenu(`¡Joya${name}! Te esperamos el ${shortDate(a.localDate)} a las ${a.localStart} 💈`)],
+      replies: [this.booking.backToMenu(`¡Joya${name}! Te esperamos el ${shortDate(a.localDate)} a las ${a.localStart} ${turn.vocab.emoji}`)],
     };
   }
 

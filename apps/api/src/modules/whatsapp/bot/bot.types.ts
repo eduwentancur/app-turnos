@@ -1,5 +1,6 @@
 import type { IncomingMessage, OutgoingMessage } from './messages.js';
 import type { DayPeriod } from './interpreter.js';
+import type { Vocabulary } from '../../../common/business-type.js';
 
 export type BotState =
   | 'IDLE'
@@ -53,6 +54,8 @@ export interface Turn {
   customer: { id: string; name: string } | null;
   state: BotState;
   ctx: BotContext;
+  /** Palabras y emojis según el rubro (barbero / estilista / manicurista…) */
+  vocab: Vocabulary;
 }
 
 export interface FlowResult {

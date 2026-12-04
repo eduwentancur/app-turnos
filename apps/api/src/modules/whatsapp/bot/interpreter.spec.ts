@@ -162,3 +162,15 @@ describe('interpret: mensajes que no son de turnos', () => {
     expect(run(text).intent).toBe('book');
   });
 });
+
+describe('interpret: otros rubros', () => {
+  it.each([
+    'quiero hacerme las uñas el viernes',
+    'tenés lugar para semipermanente mañana?',
+    'quiero un peinado para el sábado a la tarde',
+    'necesito depilación de piernas',
+    'turno para kapping',
+  ])('%s → reservar', (text) => {
+    expect(run(text).intent).toBe('book');
+  });
+});

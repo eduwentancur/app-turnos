@@ -1,25 +1,52 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import type { AuthUser } from '../auth/auth.types.js';
-import { PrismaService } from '../../prisma/prisma.service.js';
+import { BarbersService, type BarberResponse } from './barbers.service.js';
+import {
+  createBarberSchema,
+  listBarbersQuerySchema,
+  updateBarberSchema,
+  type CreateBarberInput,
+  type ListBarbersQuery,
+  type UpdateBarberInput,
+} from './barbers.schemas.js';
 
-export interface BarberResponse {
-  id: string;
-  name: string;
-  isActive: boolean;
-}
+export type { BarberResponse };
 
-/** Lectura de barberos (la gestión completa llega con la sección Barberos). */
+/** Profesionales del negocio. En la API se llaman "barbers" por compatibilidad. */
 @Controller('barbers')
 export class BarbersController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly barbers: BarbersService) {}
 
   @Get()
-  list(@CurrentUser() user: AuthUser): Promise<BarberResponse[]> {
-    return this.prisma.barber.findMany({
-      where: { barbershopId: user.barbershopId },
-      select: { id: true, name: true, isActive: true },
-      orderBy: { name: 'asc' },
-    });
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query({ schema: listBarbersQuerySchema }) query: ListBarbersQuery,
+  ): Promise<BarberResponse[]> {
+    return this.barbers.list(user.barbershopId, query);
+  }
+
+  @Post()
+  @Roles('OWNER')
+  create(@CurrentUser() user: AuthUser, @Body({ schema: createBarberSchema }) body: CreateBarberInput): Promise<BarberResponse> {
+    return this.barbers.create(user.barbershopId, body);
+  }
+
+  @Patch(':id')
+  @Roles('OWNER')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body({ schema: updateBarberSchema }) body: UpdateBarberInput,
+  ): Promise<BarberResponse> {
+    return this.barbers.update(user.barbershopId, id, body);
+  }
+
+  @Delete(':id')
+  @Roles('OWNER')
+  @HttpCode(204)
+  remove(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.barbers.remove(user.barbershopId, id);
   }
 }
