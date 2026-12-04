@@ -72,7 +72,7 @@ WhatsApp solo deja escribirle **primero** a un cliente (sin que haya mandado un 
    ✂️ {{3}}
    📅 {{4}} a las {{5}}
 
-   ¿Venís?
+   Si no podés venir, avisanos con el botón de abajo.
    ```
 
    Ejemplos para las variables (Meta los pide): `Juan`, `Barbería B.F`, `Corte de cabello`, `mañana jueves 19/11`, `16:30`.

@@ -184,7 +184,7 @@ export class RemindersService {
       kind === 'second' && soon
         ? `¡${name}, te esperamos en un rato en ${a.barbershop.name}!`
         : `¡Hola, ${name}! Te recordamos tu turno en ${a.barbershop.name}`;
-    const body = `${intro} 💈\n\n✂️ ${a.service.name}\n📅 ${day} a las ${local.time}\n\n¿Venís?`;
+    const body = `${intro} 💈\n\n✂️ ${a.service.name}\n📅 ${day} a las ${local.time}\n\nSi no podés venir, avisanos con el botón de abajo.`;
     return {
       appointmentId: a.id,
       phone: a.customer.phone,
