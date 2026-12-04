@@ -236,7 +236,7 @@ El bot entiende formas coloquiales de cancelar ("che, me bajo", "no llego", "se 
 
 ### Aviso de turno nuevo en el panel
 
-El panel consulta `GET /api/appointments/recent?since=…` cada 15 s y muestra un aviso (y una campanita, si se activa **🔔 Activar sonido** en el menú lateral) cuando entra un turno por WhatsApp. Pensado para dejar el panel abierto en una tablet en el local.
+El panel consulta `GET /api/appointments/recent?since=…` cada 15 s y muestra un aviso (y el sonido elegido en **Aviso** del menú lateral: campanita, una voz que dice "Nuevo turno. Juan, mañana a las 17:30", ambas o sin sonido; se guarda por navegador) cuando entra un turno por WhatsApp. Pensado para dejar el panel abierto en una tablet en el local.
 
 ## Notas
 

@@ -3,37 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/auth-context";
-import { formatDate } from "@/lib/format";
+import { formatDate, spokenDate, todayIn } from "@/lib/format";
+import {
+  BOOKING_SOUND_OPTIONS,
+  getBookingSound,
+  onBookingSoundChange,
+  playBookingSound,
+  setBookingSound,
+  unlockBookingSound,
+  type BookingSound,
+} from "@/lib/booking-sound";
 import type { Appointment } from "@/lib/appointments/types";
 
 const POLL_MS = 15_000;
-const SOUND_KEY = "turnito:sound";
-
-/** Campanita con Web Audio: no necesita archivos de sonido. */
-function playChime(ctx: AudioContext) {
-  const now = ctx.currentTime;
-  [880, 1320].forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = freq;
-    const start = now + i * 0.18;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.35, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + 0.65);
-  });
-}
-
-function readSoundPref(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) === "on";
-  } catch {
-    return false;
-  }
-}
 
 function describe(fresh: Appointment[]): string {
   const a = fresh[0];
@@ -49,37 +31,33 @@ function describe(fresh: Appointment[]): string {
  */
 export function NewBookingAlert() {
   const { apiFetch } = useAuth();
-  const [soundOn, setSoundOn] = useState(readSoundPref);
+  const [sound, setSound] = useState<BookingSound>(getBookingSound);
   const [alert, setAlert] = useState<string | null>(null);
-  const audio = useRef<AudioContext | null>(null);
+  // Hasta el primer toque el navegador no deja sonar: se avisa para que no pase desapercibido
+  const [unlocked, setUnlocked] = useState(false);
   const cursor = useRef<string | null>(null);
   const known = useRef(new Set<string>());
 
-  // El navegador solo deja reproducir sonido después de un toque del usuario:
-  // la preferencia se recuerda, pero el audio se "despierta" con el primer clic.
+  // El navegador solo deja sonar después de un toque: se "despierta" el audio con el primer clic
   useEffect(() => {
-    if (!readSoundPref()) return;
     const unlock = () => {
-      audio.current ??= new AudioContext();
-      void audio.current.resume();
+      unlockBookingSound();
+      setUnlocked(true);
     };
     window.addEventListener("pointerdown", unlock, { once: true });
-    return () => window.removeEventListener("pointerdown", unlock);
+    const off = onBookingSoundChange(setSound);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      off();
+    };
   }, []);
 
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    try {
-      localStorage.setItem(SOUND_KEY, next ? "on" : "off");
-    } catch {
-      // sin almacenamiento: queda activo solo en esta sesión
-    }
-    if (next) {
-      audio.current ??= new AudioContext();
-      void audio.current.resume().then(() => audio.current && playChime(audio.current));
-      if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
-    }
+  const changeSound = (value: BookingSound) => {
+    setBookingSound(value);
+    unlockBookingSound();
+    setUnlocked(true);
+    void playBookingSound(value, "Juan, mañana a las 17:30");
+    if (value !== "off" && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
   };
 
   const check = useCallback(async () => {
@@ -98,7 +76,12 @@ export function NewBookingAlert() {
 
     const message = describe(fresh);
     setAlert(message);
-    if (readSoundPref() && audio.current) playChime(audio.current);
+    const a = fresh[0];
+    const spoken =
+      fresh.length === 1
+        ? `${a.guestName ?? a.customer.name.split(" ")[0]}, ${spokenDate(a.localDate, todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone))} a las ${a.localStart}`
+        : `Entraron ${fresh.length} turnos`;
+    void playBookingSound(getBookingSound(), spoken);
     if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
       new Notification("📲 Nuevo turno por WhatsApp", { body: message });
     }
@@ -112,15 +95,24 @@ export function NewBookingAlert() {
 
   return (
     <>
-      <button
-        onClick={toggleSound}
-        title={soundOn ? "Sonido de turnos nuevos activado" : "Activar sonido cuando entra un turno"}
-        className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition ${
-          soundOn ? "text-emerald-700 hover:bg-emerald-50" : "text-stone-500 hover:bg-stone-50"
-        }`}
-      >
-        {soundOn ? "🔔 Sonido activado" : "🔕 Activar sonido"}
-      </button>
+      <label className="flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm text-stone-600">
+        <span className="sr-only md:not-sr-only">Aviso:</span>
+        <select
+          value={sound}
+          onChange={(e) => changeSound(e.target.value as BookingSound)}
+          title="Sonido cuando entra un turno por WhatsApp"
+          className="min-w-0 flex-1 rounded-md border border-stone-200 bg-white px-2 py-1 text-sm outline-none focus:border-amber-600"
+        >
+          {BOOKING_SOUND_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {sound !== "off" && !unlocked && (
+        <p className="whitespace-nowrap px-3 text-xs text-amber-700">👆 Tocá la pantalla para activar el sonido</p>
+      )}
 
       {alert && (
         <div

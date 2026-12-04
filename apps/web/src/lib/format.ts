@@ -134,3 +134,15 @@ export function formatPhone(phone: string): string {
   const m = phone.match(/^\+549(\d{4})(\d{2})(\d{4})$/);
   return m ? `+54 9 ${m[1]} ${m[2]}-${m[3]}` : phone;
 }
+
+const SPOKEN_DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/** Fecha para decir en voz alta: "hoy", "mañana" o "el viernes 5". */
+export function spokenDate(date: string, today: string): string {
+  if (date === today) return "hoy";
+  const [y, m, d] = date.split("-").map(Number);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const diff = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 86_400_000);
+  if (diff === 1) return "mañana";
+  return `el ${SPOKEN_DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}`;
+}
