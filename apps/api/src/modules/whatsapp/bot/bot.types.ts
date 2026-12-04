@@ -76,6 +76,7 @@ export const IDS = {
     CANCEL: 'MENU:CANCEL',
     SERVICES: 'MENU:SERVICES',
     INFO: 'MENU:INFO',
+    PAY: 'MENU:PAY',
     HOME: 'MENU:HOME',
   },
   useProfileName: 'NAME:PROFILE',

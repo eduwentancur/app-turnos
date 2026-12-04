@@ -63,3 +63,10 @@ export function weeklyHours(days: WeekDay[]): string {
 export function mapsLink(address: string): string {
   return `https://maps.google.com/?q=${encodeURIComponent(address)}`;
 }
+
+/** Línea con el alias para transferir (seña o pago). */
+export function paymentText(alias: string, holder?: string | null): string {
+  return `💸 Si querés pagar o dejar seña por transferencia:
+Alias: ${alias}${holder ? `
+Titular: ${holder}` : ''}`;
+}

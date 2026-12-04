@@ -7,11 +7,13 @@ import {
   cancelSchema,
   createAppointmentSchema,
   listAppointmentsQuerySchema,
+  recentAppointmentsQuerySchema,
   rescheduleSchema,
   statusSchema,
   type CancelInput,
   type CreateAppointmentInput,
   type ListAppointmentsQuery,
+  type RecentAppointmentsQuery,
   type RescheduleInput,
   type StatusInput,
 } from './appointments.schemas.js';
@@ -26,6 +28,15 @@ export class AppointmentsController {
     @Query({ schema: listAppointmentsQuerySchema }) query: ListAppointmentsQuery,
   ): Promise<AppointmentResponse[]> {
     return this.appointments.list(user.barbershopId, query);
+  }
+
+  /** Turnos que entraron por WhatsApp después de `since` (el panel los usa para avisar con sonido). */
+  @Get('recent')
+  recent(
+    @CurrentUser() user: AuthUser,
+    @Query({ schema: recentAppointmentsQuerySchema }) query: RecentAppointmentsQuery,
+  ): Promise<AppointmentResponse[]> {
+    return this.appointments.listRecentFromWhatsapp(user.barbershopId, new Date(query.since));
   }
 
   @Get(':id')

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BotService } from './bot/bot.service.js';
+import { BarbershopService } from '../barbershop/barbershop.service.js';
 import { fromCloudApiMessage, type CloudApiInboundMessage } from './bot/cloud-api.mapper.js';
 import { buttons } from './bot/messages.js';
 import { IDS } from './bot/bot.types.js';
@@ -32,6 +33,7 @@ export class WebhookService {
     private readonly accounts: WhatsappAccountResolver,
     private readonly bot: BotService,
     private readonly client: CloudApiClient,
+    private readonly barbershop: BarbershopService,
     @Inject(TRANSCRIBER) private readonly transcriber: Transcriber,
   ) {}
 
@@ -61,6 +63,11 @@ export class WebhookService {
 
         for (const message of value.messages) {
           try {
+            // Pausa general o número silenciado (amigos, familia): el bot no lee ni contesta
+            if (await this.barbershop.isBotMuted(account.barbershopId, message.from)) {
+              this.logger.log(`Bot silenciado para este chat (mensaje ${message.id}): no se responde`);
+              continue;
+            }
             const profileName = value.contacts?.find((c) => c.wa_id === message.from)?.profile?.name;
             await this.client.markAsRead(account, message.id);
 

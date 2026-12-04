@@ -8,7 +8,7 @@
  * se termina en un resumen con botón de confirmar.
  */
 
-export type Intent = 'book' | 'mine' | 'reschedule' | 'cancel' | 'services' | 'info' | 'greeting';
+export type Intent = 'book' | 'mine' | 'reschedule' | 'cancel' | 'services' | 'info' | 'pay' | 'greeting';
 export type DayPeriod = 'MORNING' | 'AFTERNOON' | 'EVENING';
 
 export interface Interpretation {
@@ -88,12 +88,37 @@ function weekdayOf(date: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
+// Cómo avisa la gente que no va: "che me bajo", "no llego", "se me complicó", "suspendelo"…
+const CANCEL_RE = new RegExp(
+  [
+    'cancel\\w*', 'anul\\w*', 'suspend\\w*', 'desagend\\w*',
+    'me bajo', 'me bajo del turno', 'bajame', 'bajalo', 'dame de baja', 'dar de baja',
+    'no llego', 'no voy a llegar', 'no voy a poder', 'no puedo ir', 'no voy a ir', 'no voy', 'no puedo', 'no podre',
+    'no me esperes', 'no me esperen', 'no cuentes conmigo', 'no cuenten conmigo',
+    'se me complico', 'se me complica', 'me surgio', 'surgio algo', 'tuve un imprevisto', 'tengo un imprevisto',
+    'sacame el turno', 'sacalo', 'borrame', 'borralo', 'libera el turno', 'liberalo', 'al final no',
+  ].join('|'),
+);
+
+// "pasalo para el viernes", "correlo una hora", "dejalo para otro día"
+// Verbos que por sí solos ya hablan de un turno existente
+const RESCHEDULE_STRONG_RE = /\b(cambialo|cambiamelo|cambiame|movelo|moveme|pasalo|pasarlo|pasamelo|correlo|correrlo|correme|corremelo|reprogram\w*|posterg\w*|dejalo para|dejamelo para)\b/;
+// Verbos genéricos ("cambiar", "pasar"): solo si habla del turno u horario ("quiero pasar el viernes" es reservar)
+const RESCHEDULE_WEAK_RE = /\b(cambi\w*|mover|adelant\w*)\b/;
+
 function detectIntent(t: string): Intent | undefined {
-  if (/\b(cancel\w*|anul\w*|no (voy a poder|puedo ir|voy a ir))\b/.test(t)) return 'cancel';
-  if (/\b(cambi\w*|mover|pasar|reprogram\w*|postergar|adelantar)\b/.test(t) && /\bturno\b|\bhorario\b|\bdia\b/.test(t)) {
+  // "no llego, pasalo para más tarde" es cambiar, no cancelar
+  if (RESCHEDULE_STRONG_RE.test(t)) return 'reschedule';
+  if ((RESCHEDULE_WEAK_RE.test(t) || /\bpasar\b/.test(t)) && /\b(turno|horario)\b|\bde dia\b|\bel dia\b|\bla hora\b/.test(t)) {
     return 'reschedule';
   }
+  if (new RegExp(`\\b(${CANCEL_RE.source})\\b`).test(t)) {
+    // "no puedo/no llego … otro día" = quiere cambiarlo
+    if (/\botro (dia|horario)\b|\bmas (tarde|temprano)\b/.test(t)) return 'reschedule';
+    return 'cancel';
+  }
   if (/\b(mis turnos|mi turno|que turno tengo|tengo turno|cuando tengo)\b/.test(t)) return 'mine';
+  if (/\b(alias|cbu|cvu|transfer\w*|sena|senar|senia|pagar|pago|pagarte|abonar|mercado ?pago)\b/.test(t)) return 'pay';
   if (/\b(precio|precios|cuanto (sale|cuesta|esta|cobran)|servicios|que hacen)\b/.test(t)) return 'services';
   if (/\b(donde|direccion|ubicacion|ubicados|como llego|horario de atencion|horarios de atencion|a que hora abren|hasta que hora)\b/.test(t)) {
     return 'info';

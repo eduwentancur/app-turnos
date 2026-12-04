@@ -4,7 +4,7 @@ import { AvailabilityService } from '../../availability/availability.service.js'
 import { AppointmentsService } from '../../appointments/appointments.service.js';
 import { ServicesService } from '../../services/services.service.js';
 import { buttons, list, text, LIMITS, type ListRow, type OutgoingMessage } from './messages.js';
-import { duration, firstName, longDate, price, shortDate } from './bot.presenter.js';
+import { duration, firstName, longDate, price, shortDate, paymentText } from './bot.presenter.js';
 import { IDS, prefixed, type BotContext, type FlowResult, type Turn } from './bot.types.js';
 import type { Interpretation } from './interpreter.js';
 
@@ -35,7 +35,7 @@ export class BookingFlow {
     };
     if (turn.customer) return this.advance(turn, { ...ctx, customerName: turn.customer.name });
 
-    const body = '¡Genial! Para reservar, ¿a nombre de quién hago el turno?\nEscribí tu nombre y apellido.';
+    const body = '¡De una! ¿A nombre de quién te anoto?\nPasame tu nombre y apellido.';
     const replies: OutgoingMessage[] = turn.profileName
       ? [buttons(body, [{ id: IDS.useProfileName, title: `Usar "${firstName(turn.profileName)}"` }])]
       : [text(body)];
@@ -46,7 +46,7 @@ export class BookingFlow {
     const raw = input.useProfile ? turn.profileName : input.text;
     const name = raw?.trim().replace(/\s+/g, ' ');
     if (!name || name.length < 2 || name.length > MAX_NAME || !/\p{L}/u.test(name)) {
-      return { state: 'ASK_NAME', ctx: turn.ctx, replies: [text('No entendí el nombre 🤔 Escribilo de nuevo, por ejemplo: Juan Pérez')] };
+      return { state: 'ASK_NAME', ctx: turn.ctx, replies: [text('No te caché el nombre 🤔 Mandámelo de nuevo, tipo: Juan Pérez')] };
     }
     return this.advance(turn, { ...turn.ctx, customerName: name });
   }
@@ -167,11 +167,11 @@ export class BookingFlow {
       title: s.name,
       description: `${price(s.price)} · ${duration(s.durationMinutes)}`,
     }));
-    const greeting = ctx.customerName ? `Perfecto, ${firstName(ctx.customerName)}. ` : '';
+    const greeting = ctx.customerName ? `Joya, ${firstName(ctx.customerName)}. ` : '';
     return {
       state: 'PICK_SERVICE',
       ctx,
-      replies: [list(`${greeting}¿Qué servicio querés reservar?`, 'Ver servicios', [{ rows }])],
+      replies: [list(`${greeting}¿Qué te hacemos?`, 'Ver servicios', [{ rows }])],
     };
   }
 
@@ -238,7 +238,7 @@ export class BookingFlow {
         ? `¿Para qué día querés cambiar ${ctx.scope === 'all' ? 'los turnos' : 'el turno'}?`
         : ctx.guests?.length
           ? `Busco horarios para ${ctx.guests.length + 1} personas seguidas.\n¿Qué día les queda bien?`
-          : `${summary.service.name} (${duration(summary.service.durationMinutes)}, ${price(summary.service.price)}).\n¿Qué día te queda bien?`;
+          : `${summary.service.name} (${duration(summary.service.durationMinutes)}, ${price(summary.service.price)}).\n¿Qué día te viene bien?`;
     return { state: 'PICK_DAY', ctx: { ...ctx, date: undefined, page: 0 }, replies: [list(intro, 'Ver días', [{ rows }])] };
   }
 
@@ -285,7 +285,7 @@ export class BookingFlow {
       sections.at(-1)!.rows.push({ id: prefixed('MORE', page + 1), title: 'Ver más horarios ›' });
     }
 
-    const body = `Elegí el horario para el ${shortDate(day.date)} 💈`;
+    const body = `Elegí la hora para el ${shortDate(day.date)} 💈`;
     return {
       state: 'PICK_SLOT',
       ctx: { ...ctx, page },
@@ -341,7 +341,7 @@ export class BookingFlow {
     }
 
     const body =
-      `Revisá tu turno:\n\n` +
+      `Fijate si está todo bien 👇\n\n` +
       `Servicio: ${service?.name}\n` +
       `Fecha: ${longDate(ctx.date!)}\n` +
       `Hora: ${time}\n` +
@@ -434,7 +434,8 @@ export class BookingFlow {
         const message =
           `¡Hola, ${firstName(created[0].customer.name)}! Los turnos quedaron confirmados.\n\n` +
           `Fecha: ${longDate(created[0].localDate)}.\n${lines.join('\n')}\n` +
-          `Barbero: ${created[0].barber.name}.\n\n¡Los esperamos!`;
+          `Barbero: ${created[0].barber.name}.\n\n¡Los esperamos!` +
+          (await this.paymentNote(turn.barbershopId));
         return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(message)] };
       }
       if (ctx.mode === 'reschedule') {
@@ -471,12 +472,13 @@ export class BookingFlow {
         `Fecha: ${longDate(created.localDate)}.\n` +
         `Hora: ${created.localStart}.\n` +
         `Barbero: ${created.barber.name}.\n\n` +
-        `¡Te esperamos!`;
+        `¡Te esperamos!` +
+        (await this.paymentNote(turn.barbershopId));
       return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(message)] };
     } catch (error) {
       if (error instanceof ConflictException || error instanceof BadRequestException) {
         return this.withNotice(
-          'Uy, ese horario se acaba de ocupar 😕 Elegí otro:',
+          'Uh, justo te ganaron ese horario 😕 Elegí otro:',
           await this.askSlot(turn, { ...ctx, slotStart: undefined }),
         );
       }
@@ -492,7 +494,7 @@ export class BookingFlow {
   }
 
   onAbort(turn: Turn): FlowResult {
-    const msg = turn.ctx.mode === 'reschedule' ? 'Perfecto, tu turno queda como estaba 👍' : 'Listo, no reservé nada 👍';
+    const msg = turn.ctx.mode === 'reschedule' ? 'Perfecto, tu turno queda como estaba 👍' : 'Listo, no te anoté nada 👍 Cuando quieras, escribime.';
     return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(msg)] };
   }
 
@@ -520,6 +522,15 @@ export class BookingFlow {
       default:
         throw new Error(`Estado sin repetición en BookingFlow: ${turn.state}`);
     }
+  }
+
+  /** Alias de pago al final de la confirmación, si la barbería lo cargó. */
+  private async paymentNote(barbershopId: string): Promise<string> {
+    const shop = await this.prisma.barbershop.findUnique({
+      where: { id: barbershopId },
+      select: { paymentAlias: true, paymentHolder: true },
+    });
+    return shop?.paymentAlias ? `\n\n${paymentText(shop.paymentAlias, shop.paymentHolder)}` : '';
   }
 
   backToMenu(body: string): OutgoingMessage {

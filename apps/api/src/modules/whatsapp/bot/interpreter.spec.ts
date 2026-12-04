@@ -121,3 +121,28 @@ describe('interpret: varias personas', () => {
     expect(run('turno mañana para las 5').partySize).toBeUndefined();
   });
 });
+
+describe('interpret: forma coloquial de cancelar o cambiar', () => {
+  it.each([
+    ['che, me bajo', 'cancel'],
+    ['me bajo del turno', 'cancel'],
+    ['no llego hoy, perdón', 'cancel'],
+    ['no voy a poder ir', 'cancel'],
+    ['se me complicó, bajame el turno', 'cancel'],
+    ['suspendé lo del viernes', 'cancel'],
+    ['surgió algo, no me esperes', 'cancel'],
+    ['al final no', 'cancel'],
+    ['dame de baja el turno', 'cancel'],
+    ['no llego, pasalo para más tarde', 'reschedule'],
+    ['no puedo, ¿lo podemos dejar para otro día?', 'reschedule'],
+    ['correlo para el sábado', 'reschedule'],
+    ['quiero cambiar el turno', 'reschedule'],
+    ['¿puedo pasar el viernes a cortarme?', 'book'],
+  ])('%s → %s', (text, intent) => {
+    expect(run(text).intent).toBe(intent);
+  });
+
+  it('"me bajo del viernes" trae el día', () => {
+    expect(run('me bajo del viernes')).toMatchObject({ intent: 'cancel', date: '2026-11-27' });
+  });
+});

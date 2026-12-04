@@ -72,6 +72,18 @@ export class AppointmentsService {
     return rows.map((r) => this.toResponse(r, tz));
   }
 
+  /** Turnos reservados por el bot después de `since` (máx. 20, los más nuevos primero). */
+  async listRecentFromWhatsapp(barbershopId: string, since: Date): Promise<AppointmentResponse[]> {
+    const tz = await this.timezone(barbershopId);
+    const rows = await this.prisma.appointment.findMany({
+      where: { barbershopId, source: 'WHATSAPP', createdAt: { gt: since }, status: { not: 'CANCELLED' } },
+      include,
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+    return rows.map((r) => this.toResponse(r, tz));
+  }
+
   /** Próximos turnos activos de un cliente (para "Mis turnos" en WhatsApp). */
   async listUpcomingForCustomer(barbershopId: string, customerId: string, limit = 10): Promise<AppointmentResponse[]> {
     const tz = await this.timezone(barbershopId);

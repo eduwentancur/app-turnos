@@ -223,6 +223,21 @@ seguidos con el mismo barbero** y se confirma con un único botón. La reserva e
 - Si el horario se ocupa entre que el cliente lo elige y confirma, se le ofrecen los horarios actualizados.
 - El calendario del panel se actualiza solo cada 30 s y avisa cuando entra un turno por WhatsApp (📲).
 
+### Barbería y bot (pausa, números silenciados, alias)
+
+Panel → **Barbería y bot** (solo OWNER edita):
+
+- **Pausar el bot**: deja de responder a todos; los mensajes quedan para el dueño.
+- **Números silenciados**: amigos, familia, proveedores. El webhook ni marca como leído ni contesta.
+- **Alias para pagar** (+ titular): el bot lo agrega a la confirmación del turno, lo ofrece en el menú y lo manda si le piden "el alias", "para la seña", "transferir"…
+- Endpoints: `GET/PATCH /api/barbershop`, `GET/POST /api/barbershop/muted-phones`, `DELETE /api/barbershop/muted-phones/:id`.
+
+El bot entiende formas coloquiales de cancelar ("che, me bajo", "no llego", "se me complicó", "suspendé lo del viernes") y de cambiar ("pasalo para más tarde", "correlo al sábado"), y respuestas escritas de sí/no ("dale", "no, dejalo").
+
+### Aviso de turno nuevo en el panel
+
+El panel consulta `GET /api/appointments/recent?since=…` cada 15 s y muestra un aviso (y una campanita, si se activa **🔔 Activar sonido** en el menú lateral) cuando entra un turno por WhatsApp. Pensado para dejar el panel abierto en una tablet en el local.
+
 ## Notas
 
 - Las exclusion constraints no se pueden declarar en `schema.prisma`; viven en SQL dentro de las migraciones. Si en el futuro se regeneran migraciones, hay que conservarlas.

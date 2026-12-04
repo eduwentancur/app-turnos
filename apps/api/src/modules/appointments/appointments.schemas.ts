@@ -44,6 +44,12 @@ export const listAppointmentsQuerySchema = z
   .refine((q) => q.to >= q.from, { message: '"to" no puede ser anterior a "from"', path: ['to'] });
 export type ListAppointmentsQuery = z.infer<typeof listAppointmentsQuerySchema>;
 
+/** Turnos reservados por WhatsApp desde un momento dado (para el aviso del panel). */
+export const recentAppointmentsQuerySchema = z.object({
+  since: z.iso.datetime({ offset: true, message: 'Fecha inválida, usá formato ISO' }),
+});
+export type RecentAppointmentsQuery = z.infer<typeof recentAppointmentsQuerySchema>;
+
 export const rescheduleSchema = z.object({
   startsAt: instant,
   barberId: z.uuid().optional(),

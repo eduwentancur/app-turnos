@@ -1,3 +1,4 @@
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { CloudApiClient } from '../src/modules/whatsapp/cloud-api.client.js';
@@ -170,6 +171,17 @@ describe('Webhook de WhatsApp (e2e)', () => {
     expect(res.body.transcript).toBe('quiero cancelar mi turno');
     expect(transcriber.transcribePcm).toHaveBeenCalledWith(expect.any(Float32Array));
     expect(res.body.replies[0].text).toContain('🎧 Entendí');
+  });
+
+  it('no lee ni contesta a números silenciados', async () => {
+    const prisma = app.get(PrismaService);
+    await prisma.botMutedPhone.create({ data: { barbershopId: tenant.barbershopId, phone: '+5493764666000', label: 'Amigo' } });
+    const before = sent.length;
+    await post(payload({ id: 'wamid.MUTED', type: 'text', text: { body: 'che, fútbol hoy?' } })).expect(200);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(sent.length).toBe(before);
+    expect(read).not.toContain('wamid.MUTED');
+    await prisma.botMutedPhone.deleteMany({ where: { barbershopId: tenant.barbershopId } });
   });
 
   it('ignora números no configurados', async () => {

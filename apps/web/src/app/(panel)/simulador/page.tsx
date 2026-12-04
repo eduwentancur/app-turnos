@@ -57,8 +57,11 @@ export default function SimulatorPage() {
         body: JSON.stringify({ phone, profileName: profileName.trim() || undefined, pcm16 }),
       });
       if (!res.ok) throw await parseApiError(res);
-      const { replies } = (await res.json()) as { replies: BotMessage[] };
-      setChat((c) => [...c, ...replies.map((m) => ({ from: "bot" as const, message: m, key: nextKey() }))]);
+      const { replies, muted } = (await res.json()) as { replies: BotMessage[]; muted?: boolean };
+      const shown: BotMessage[] = muted
+        ? [{ type: "text", text: "🔇 (El bot no responde: está en pausa o este número está silenciado)" }]
+        : replies;
+      setChat((c) => [...c, ...shown.map((m) => ({ from: "bot" as const, message: m, key: nextKey() }))]);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -85,8 +88,11 @@ export default function SimulatorPage() {
         body: JSON.stringify({ phone, profileName: profileName.trim() || undefined, message }),
       });
       if (!res.ok) throw await parseApiError(res);
-      const { replies } = (await res.json()) as { replies: BotMessage[] };
-      setChat((c) => [...c, ...replies.map((m) => ({ from: "bot" as const, message: m, key: nextKey() }))]);
+      const { replies, muted } = (await res.json()) as { replies: BotMessage[]; muted?: boolean };
+      const shown: BotMessage[] = muted
+        ? [{ type: "text", text: "🔇 (El bot no responde: está en pausa o este número está silenciado)" }]
+        : replies;
+      setChat((c) => [...c, ...shown.map((m) => ({ from: "bot" as const, message: m, key: nextKey() }))]);
     } catch (err) {
       setError(errorMessage(err));
     } finally {

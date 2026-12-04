@@ -41,6 +41,12 @@ model Barbershop {
   /// Corte de franjas para agrupar horarios ("HH:mm", hora local)
   afternoonStartsAt String   @default("14:00")
   eveningStartsAt   String   @default("19:00")
+  /// Alias (Mercado Pago / banco) que el bot comparte para pagar o dejar seña
+  paymentAlias      String?
+  /// Titular de la cuenta del alias, para que el cliente verifique al transferir
+  paymentHolder     String?
+  /// Bot en pausa: no responde a nadie (el dueño contesta a mano)
+  botPaused         Boolean  @default(false)
   createdAt         DateTime @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime @updatedAt @db.Timestamptz(3)
 
@@ -54,6 +60,7 @@ model Barbershop {
 
   whatsappConversations     WhatsappConversation[]
   whatsappProcessedMessages WhatsappProcessedMessage[]
+  botMutedPhones            BotMutedPhone[]
 
   @@map("barbershops")
 }
@@ -258,4 +265,20 @@ model WhatsappProcessedMessage {
 
   @@index([receivedAt])
   @@map("whatsapp_processed_messages")
+}
+
+/// Números a los que el bot no responde (amigos, familia, proveedores…).
+model BotMutedPhone {
+  id           String   @id @default(uuid()) @db.Uuid
+  barbershopId String   @db.Uuid
+  /// Formato E.164, ej. +5493764123456
+  phone        String
+  /// Para reconocerlo en el panel, ej. "Juan (fútbol)"
+  label        String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  barbershop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  @@unique([barbershopId, phone])
+  @@map("bot_muted_phones")
 }

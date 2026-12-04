@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { normalizePhone } from '../../../common/phone.js';
 import { isUniqueViolation } from '../../../common/prisma-errors.js';
+import { BarbershopService } from '../../barbershop/barbershop.service.js';
 import { CustomersService } from '../../customers/customers.service.js';
 import { ServicesService } from '../../services/services.service.js';
 import { ScheduleService } from '../../schedule/schedule.service.js';
@@ -11,7 +12,7 @@ import { interpret, type Interpretation } from './interpreter.js';
 import { utcToLocal } from '../../../common/time.js';
 import { ManageFlow } from './manage.flow.js';
 import { buttons, list, text, type IncomingMessage, type OutgoingMessage } from './messages.js';
-import { duration, firstName, mapsLink, price, weeklyHours } from './bot.presenter.js';
+import { duration, firstName, mapsLink, paymentText, price, weeklyHours } from './bot.presenter.js';
 import {
   IDS,
   parseReply,
@@ -35,6 +36,16 @@ const MENU_BY_NUMBER: Record<string, string> = {
   '6': IDS.menu.INFO,
 };
 
+/** "si", "dale", "de una", "confirmo" → yes · "no", "nop", "dejalo" → no. Solo frases cortas. */
+export function yesOrNo(t: string): 'yes' | 'no' | undefined {
+  if (t.split(' ').length > 6) return undefined;
+  if (/^(no|nop|nope|nah|no gracias|mejor no|dejalo|dejalo asi|no no|para nada|mantener|mantenelo)\b/.test(t)) return 'no';
+  if (/^(si|sii+|sip|dale|de una|ok|oka|okey|okay|listo|perfecto|confirmo|confirmar|confirmado|va|vamos|obvio|claro|joya|genial|bueno|bueno dale|si dale|si porfa|si por favor)\b/.test(t)) {
+    return 'yes';
+  }
+  return undefined;
+}
+
 const normalizeText = (t: string) =>
   t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[!¡?¿.,]/g, '').replace(/\s+/g, ' ');
 
@@ -50,13 +61,17 @@ export class BotService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly customers: CustomersService,
+    private readonly barbershop: BarbershopService,
     private readonly services: ServicesService,
     private readonly schedule: ScheduleService,
     private readonly booking: BookingFlow,
     private readonly manage: ManageFlow,
   ) {}
 
-  async handleIncoming(barbershopId: string, envelope: InboundEnvelope): Promise<{ duplicate: boolean; replies: OutgoingMessage[] }> {
+  async handleIncoming(
+    barbershopId: string,
+    envelope: InboundEnvelope,
+  ): Promise<{ duplicate: boolean; muted?: boolean; replies: OutgoingMessage[] }> {
     const phone = normalizePhone(envelope.phone);
     if (!phone) throw new BadRequestException('Teléfono inválido');
 
@@ -67,6 +82,9 @@ export class BotService {
       if (isUniqueViolation(error)) return { duplicate: true, replies: [] };
       throw error;
     }
+
+    // Bot en pausa o número silenciado: no se contesta (lo atiende el dueño)
+    if (await this.barbershop.isBotMuted(barbershopId, phone)) return { duplicate: false, muted: true, replies: [] };
 
     const conversation = await this.prisma.whatsappConversation.findUnique({
       where: { barbershopId_phone: { barbershopId, phone } },
@@ -192,14 +210,25 @@ export class BotService {
       if (n) return this.booking.onParty(turn, n);
     }
 
+    // Respuestas escritas a una pregunta de sí/no ("dale", "sí, cancelalo", "no, dejalo")
+    const answer = yesOrNo(t);
+    if (turn.state === 'CONFIRM_CANCEL') {
+      const confirmsCancel = answer === 'yes' || (!answer && /^(si )?(cancel|baja|sacal|borral|anul)\w*$/.test(t));
+      if (confirmsCancel) return this.manage.onCancelYes(turn);
+      if (answer === 'no') return this.manage.onCancelNo();
+    }
+    if (turn.state === 'CONFIRM' && answer === 'yes') return this.booking.onConfirm(turn);
+
     const wish = await this.understand(turn.barbershopId, raw);
     const hasDetails = Boolean(wish.serviceId || wish.date || wish.time || wish.period);
     const inBooking = ['PICK_SERVICE', 'PICK_BARBER', 'PICK_DAY', 'PICK_SLOT', 'CONFIRM', 'ASK_PARTY', 'ASK_GUEST_SERVICE'].includes(
       turn.state,
     );
 
+    // "no puedo el viernes, mejor el sábado" en medio de una reserva es un ajuste, no una cancelación
+    const adjusting = !wish.intent || wish.intent === 'book' || wish.intent === 'reschedule' || wish.intent === 'cancel';
     // En medio de una reserva: "mejor el viernes", "a las 6", "corte y barba"
-    if (inBooking && hasDetails && (!wish.intent || wish.intent === 'book' || wish.intent === 'reschedule')) {
+    if (inBooking && hasDetails && adjusting) {
       const ctx = { ...turn.ctx };
       if (wish.partySize && ctx.mode === 'book' && !ctx.guests?.length) {
         ctx.partySize = wish.partySize;
@@ -227,19 +256,24 @@ export class BotService {
       case 'reschedule':
         return this.manage.start({ ...turn, state: 'IDLE', ctx: {} }, 'reschedule', hasDetails ? { date: wish.date, time: wish.time, period: wish.period } : undefined);
       case 'cancel':
-        return this.menuOption(turn, IDS.menu.CANCEL);
+        // "cancelá" mientras arma una reserva = dejar esa reserva
+        if (inBooking) return this.booking.onAbort(turn);
+        // "me bajo del viernes": si tiene varios turnos, apunta al de ese día
+        return this.manage.start({ ...turn, state: 'IDLE', ctx: {} }, 'cancel', wish.date ? { date: wish.date, time: wish.time } : undefined);
       case 'mine':
         return this.menuOption(turn, IDS.menu.MINE);
       case 'services':
         return this.menuOption(turn, IDS.menu.SERVICES);
       case 'info':
         return this.menuOption(turn, IDS.menu.INFO);
+      case 'pay':
+        return this.menuOption(turn, IDS.menu.PAY);
       case 'greeting':
         return this.menu(turn);
     }
 
     const hint =
-      'No te entendí 🤔 Podés tocar una opción, o escribirme (o mandarme un audio) algo como: "quiero un corte mañana a las 17".';
+      'Uh, no te caché 🤔 Tocá una opción, o escribime (o mandame un audio) algo tipo: "quiero un corte mañana a las 17".';
     return turn.state === 'IDLE' ? this.withPrefix(hint, this.menu(turn)) : this.withPrefix(hint, this.repeat(turn));
   }
 
@@ -267,15 +301,20 @@ export class BotService {
         return this.servicesInfo(fresh);
       case IDS.menu.INFO:
         return this.locationInfo(fresh);
+      case IDS.menu.PAY:
+        return this.paymentInfo(fresh);
       default:
         return this.menu(fresh);
     }
   }
 
   private async menu(turn: Turn): Promise<FlowResult> {
-    const shop = await this.prisma.barbershop.findUnique({ where: { id: turn.barbershopId }, select: { name: true } });
+    const shop = await this.prisma.barbershop.findUnique({
+      where: { id: turn.barbershopId },
+      select: { name: true, paymentAlias: true },
+    });
     const name = turn.customer?.name ?? turn.profileName;
-    const body = `¡Hola${name ? `, ${firstName(name)}` : ''}! 👋 Soy el asistente de turnos de ${shop?.name ?? 'la barbería'}.\n¿En qué te ayudo?`;
+    const body = `¡Buenas${name ? `, ${firstName(name)}` : ''}! 👋 Te habla el asistente de ${shop?.name ?? 'la barbería'} 💈\n¿Qué andás necesitando?`;
     return {
       state: 'IDLE',
       ctx: {},
@@ -292,6 +331,7 @@ export class BotService {
                 { id: IDS.menu.CANCEL, title: 'Cancelar un turno' },
                 { id: IDS.menu.SERVICES, title: 'Servicios y precios' },
                 { id: IDS.menu.INFO, title: 'Ubicación y horarios' },
+                ...(shop?.paymentAlias ? [{ id: IDS.menu.PAY, title: 'Alias para pagar', description: 'Seña o pago por transferencia' }] : []),
               ],
             },
           ],
@@ -331,6 +371,26 @@ export class BotService {
       replies: [
         text(parts.join('\n\n')),
         buttons('¿Querés reservar?', [
+          { id: IDS.menu.BOOK, title: 'Reservar turno' },
+          { id: IDS.menu.HOME, title: 'Menú principal' },
+        ]),
+      ],
+    };
+  }
+
+  private async paymentInfo(turn: Turn): Promise<FlowResult> {
+    const shop = await this.prisma.barbershop.findUnique({
+      where: { id: turn.barbershopId },
+      select: { paymentAlias: true, paymentHolder: true },
+    });
+    const body = shop?.paymentAlias
+      ? paymentText(shop.paymentAlias, shop.paymentHolder)
+      : 'El pago se hace en el local, después del corte 💈';
+    return {
+      state: 'IDLE',
+      ctx: {},
+      replies: [
+        buttons(body, [
           { id: IDS.menu.BOOK, title: 'Reservar turno' },
           { id: IDS.menu.HOME, title: 'Menú principal' },
         ]),

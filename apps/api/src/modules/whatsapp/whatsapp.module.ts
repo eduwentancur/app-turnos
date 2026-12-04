@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AppointmentsModule } from '../appointments/appointments.module.js';
+import { BarbershopModule } from '../barbershop/barbershop.module.js';
 import { AvailabilityModule } from '../availability/availability.module.js';
 import { CustomersModule } from '../customers/customers.module.js';
 import { ScheduleModule } from '../schedule/schedule.module.js';
@@ -15,7 +16,7 @@ import { WhatsappAccountResolver } from './whatsapp-account.resolver.js';
 import { LocalWhisperTranscriber, TRANSCRIBER } from './audio/transcriber.js';
 
 @Module({
-  imports: [AppointmentsModule, AvailabilityModule, CustomersModule, ScheduleModule, ServicesModule],
+  imports: [AppointmentsModule, AvailabilityModule, BarbershopModule, CustomersModule, ScheduleModule, ServicesModule],
   controllers: [SimulatorController, WebhookController],
   providers: [
     BotService,

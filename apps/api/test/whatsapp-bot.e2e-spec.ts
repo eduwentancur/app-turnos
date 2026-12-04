@@ -105,7 +105,7 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
 
     // Escribir algo que no se entiende repite el paso
     r = await say('jaja dale');
-    expect(bodyOf(r.replies[0])).toContain('No te entendí');
+    expect(bodyOf(r.replies[0])).toContain('no te caché');
     expect(last(r.replies).type).toBe('list');
 
     r = await tap(day.id);
@@ -148,7 +148,7 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
   it('cliente conocido: no se le vuelve a pedir el nombre; "Mis turnos" lista su turno', async () => {
     let r = await tap('MENU:BOOK');
     expect(last(r.replies).type).toBe('list');
-    expect(bodyOf(last(r.replies))).toContain('¿Qué servicio querés reservar?');
+    expect(bodyOf(last(r.replies))).toContain('¿Qué te hacemos?');
 
     r = await tap('MENU:MINE');
     expect(bodyOf(last(r.replies))).toContain('17:30 — Corte de cabello con Barbero E2E');
@@ -172,7 +172,7 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
       .expect(201);
 
     r = await tap('CONFIRM');
-    expect(bodyOf(r.replies[0])).toContain('se acaba de ocupar');
+    expect(bodyOf(r.replies[0])).toContain('te ganaron ese horario');
     expect(rowsOf(last(r.replies)).map((x) => x.title)).not.toContain('09:00');
   });
 
@@ -189,11 +189,41 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
     expect(bodyOf(last(r.replies))).toContain('10:00');
   });
 
+  it('entiende "che, me bajo" y respuestas escritas de sí/no', async () => {
+    let r = await say('che, me bajo');
+    expect(bodyOf(last(r.replies))).toContain('¿Te bajo el turno?');
+    expect(last(r.replies)).toMatchObject({ type: 'buttons', buttons: [{ id: 'CANCEL_YES' }, { id: 'CANCEL_NO' }] });
+    r = await say('no, dejalo');
+    expect(bodyOf(last(r.replies))).toContain('sigue en pie');
+
+    r = await say('no llego, pasalo para más tarde');
+    expect(bodyOf(last(r.replies))).toContain('¿Para qué día querés cambiar el turno?');
+    r = await say('menu');
+  });
+
+  it('el panel puede consultar los turnos nuevos que entraron por WhatsApp', async () => {
+    const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+    const res = await request(app.getHttpServer())
+      .get(`/api/appointments/recent?since=${encodeURIComponent(hourAgo)}`)
+      .set('Authorization', `Bearer ${owner}`)
+      .expect(200);
+    expect(res.body.length).toBeGreaterThan(0);
+    expect(res.body.every((a: { source: string }) => a.source === 'WHATSAPP')).toBe(true);
+
+    const future = new Date(Date.now() + 60_000).toISOString();
+    const none = await request(app.getHttpServer())
+      .get(`/api/appointments/recent?since=${encodeURIComponent(future)}`)
+      .set('Authorization', `Bearer ${owner}`)
+      .expect(200);
+    expect(none.body).toEqual([]);
+    await request(app.getHttpServer()).get('/api/appointments/recent?since=ayer').set('Authorization', `Bearer ${owner}`).expect(400);
+  });
+
   it('cancelar un turno libera el horario', async () => {
     let r = await tap('MENU:CANCEL');
     expect(last(r.replies)).toMatchObject({ type: 'buttons', buttons: [{ id: 'CANCEL_YES' }, { id: 'CANCEL_NO' }] });
     r = await tap('CANCEL_YES');
-    expect(bodyOf(last(r.replies))).toContain('quedó cancelado');
+    expect(bodyOf(last(r.replies))).toContain('te bajé el turno');
     const juan = await prisma.customer.findFirstOrThrow({ where: { barbershopId: tenant.barbershopId, phone: '+5493764555000' } });
     const active = await prisma.appointment.count({ where: { customerId: juan.id, status: 'CONFIRMED' } });
     expect(active).toBe(0);

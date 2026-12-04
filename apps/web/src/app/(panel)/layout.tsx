@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { FullScreenLoader } from "@/components/ui";
+import { NewBookingAlert } from "@/components/new-booking-alert";
 
 const NAV = [
   { href: "/", label: "Inicio", ready: true },
@@ -12,6 +13,7 @@ const NAV = [
   { href: "/servicios", label: "Servicios", ready: true },
   { href: "/horarios", label: "Horarios", ready: true },
   { href: "/clientes", label: "Clientes", ready: true },
+  { href: "/barberia", label: "Barbería y bot", ready: true },
   { href: "/simulador", label: "Simulador WhatsApp", ready: true },
   { href: "/cuenta", label: "Mi cuenta", ready: true },
 ];
@@ -60,6 +62,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
               </span>
             ),
           )}
+          <NewBookingAlert />
         </nav>
         <div className="mt-auto hidden border-t border-stone-200 p-4 md:block">
           <p className="truncate text-sm font-medium">{user.name}</p>

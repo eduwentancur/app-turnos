@@ -13,6 +13,7 @@ import { BarbersModule } from './modules/barbers/barbers.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { AppointmentsModule } from './modules/appointments/appointments.module.js';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module.js';
+import { BarbershopModule } from './modules/barbershop/barbershop.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { WhatsappModule } from './modules/whatsapp/whatsapp.module.js';
     BarbersModule,
     CustomersModule,
     AppointmentsModule,
+    BarbershopModule,
     WhatsappModule,
   ],
   providers: [

@@ -64,6 +64,12 @@ export class ManageFlow {
     const reservations = new Set(upcoming.map((a) => a.groupId ?? a.id));
     if (reservations.size === 1) return this.selected({ ...turn, ctx: { mode, pref } }, upcoming[0]);
 
+    // Al cancelar, "me bajo del viernes" apunta al turno de ese día (si es uno solo)
+    if (mode === 'cancel' && pref?.date) {
+      const sameDay = upcoming.filter((a) => a.localDate === pref.date && (!pref.time || a.localStart === pref.time));
+      if (new Set(sameDay.map((a) => a.groupId ?? a.id)).size === 1) return this.selected({ ...turn, ctx: { mode } }, sameDay[0]);
+    }
+
     const rows = upcoming.slice(0, LIMITS.rowsPerList).map((a) => ({
       id: prefixed('APPT', a.id),
       title: `${shortDate(a.localDate)} ${a.localStart}`,
@@ -151,7 +157,7 @@ export class ManageFlow {
         ctx: {},
         replies: [
           this.booking.backToMenu(
-            `Listo, tu turno del ${shortDate(cancelled.localDate)} a las ${cancelled.localStart} quedó cancelado. ¡Gracias por avisar! 🙌`,
+            `Listo, te bajé el turno del ${shortDate(cancelled.localDate)} a las ${cancelled.localStart}. ¡Gracias por avisar! Nos vemos la próxima 🙌`,
           ),
         ],
       };
@@ -164,7 +170,7 @@ export class ManageFlow {
   }
 
   onCancelNo(): FlowResult {
-    return { state: 'IDLE', ctx: {}, replies: [this.booking.backToMenu('Perfecto, tu turno sigue en pie 👍')] };
+    return { state: 'IDLE', ctx: {}, replies: [this.booking.backToMenu('Joya, el turno sigue en pie 👍')] };
   }
 
   async repeat(turn: Turn): Promise<FlowResult> {
@@ -206,10 +212,10 @@ export class ManageFlow {
         ctx: { mode: 'cancel', appointmentId: a.id, scope: turn.ctx.scope },
         replies: [
           buttons(
-            `¿Seguro que querés cancelar ${a.guestName ? `el turno de ${a.guestName}` : 'tu turno'}?\n\n${a.service.name}\n${shortDate(a.localDate)} a las ${a.localStart}\ncon ${a.barber.name}`,
+            `¿Te bajo ${a.guestName ? `el turno de ${a.guestName}` : 'el turno'}?\n\n${a.service.name}\n${shortDate(a.localDate)} a las ${a.localStart}\ncon ${a.barber.name}`,
             [
-              { id: IDS.cancelYes, title: 'Sí, cancelar' },
-              { id: IDS.cancelNo, title: 'No, mantener' },
+              { id: IDS.cancelYes, title: 'Sí, bajalo' },
+              { id: IDS.cancelNo, title: 'No, lo mantengo' },
             ],
           ),
         ],

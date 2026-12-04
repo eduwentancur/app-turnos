@@ -1,0 +1,36 @@
+import { z } from 'zod';
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional();
+
+export const updateBarbershopSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Ingresá el nombre de la barbería').max(80).optional(),
+    address: optionalText(160),
+    phone: optionalText(25),
+    /** Alias de Mercado Pago o del banco, ej. "barberia.bf.mp" */
+    paymentAlias: z
+      .string()
+      .trim()
+      .max(40)
+      .regex(/^$|^[a-zA-Z0-9.-]{6,40}$/, 'El alias tiene entre 6 y 40 caracteres: letras, números, punto o guion')
+      .transform((v) => (v === '' ? null : v))
+      .nullable()
+      .optional(),
+    paymentHolder: optionalText(80),
+    botPaused: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: 'No hay cambios para guardar' });
+export type UpdateBarbershopInput = z.infer<typeof updateBarbershopSchema>;
+
+export const mutePhoneSchema = z.object({
+  phone: z.string().trim().min(8, 'Ingresá un teléfono válido').max(25),
+  label: z.string().trim().max(60).optional(),
+});
+export type MutePhoneInput = z.infer<typeof mutePhoneSchema>;
