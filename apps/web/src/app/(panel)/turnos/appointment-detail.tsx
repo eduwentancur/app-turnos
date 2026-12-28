@@ -6,7 +6,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { errorMessage, parseApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { formatDate, formatPrice } from "@/lib/format";
-import { attendeeLabel, STATUS_LABEL, STATUS_STYLE, type Appointment } from "@/lib/appointments/types";
+import { attendeeLabel, LIGHT_DOT, STATUS_LABEL, STATUS_STYLE, trafficLight, type Appointment } from "@/lib/appointments/types";
 import { SlotPicker } from "./slot-picker";
 
 type Mode = "view" | "reschedule" | "cancel";
@@ -18,6 +18,7 @@ export function AppointmentDetail({
   onReschedule,
   onCancel,
   onStatus,
+  onAttendance,
   onClose,
 }: {
   appointment: Appointment;
@@ -27,6 +28,8 @@ export function AppointmentDetail({
   onReschedule: (startsAt: string) => Promise<unknown>;
   onCancel: (reason?: string) => Promise<unknown>;
   onStatus: (status: "COMPLETED" | "NO_SHOW") => Promise<unknown>;
+  /** Semáforo: marcar a mano que confirmó (ej. avisó por teléfono) o quitarlo */
+  onAttendance: (confirmed: boolean) => Promise<unknown>;
   onClose: () => void;
 }) {
   const [mode, setMode] = useState<Mode>("view");
@@ -36,6 +39,20 @@ export function AppointmentDetail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { apiFetch } = useAuth();
+  const light = trafficLight(a);
+  const [attendanceBusy, setAttendanceBusy] = useState(false);
+
+  async function toggleAttendance() {
+    setAttendanceBusy(true);
+    setError(null);
+    try {
+      await onAttendance(!a.confirmedByCustomerAt);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setAttendanceBusy(false);
+    }
+  }
   const [reminder, setReminder] = useState<{ busy: boolean; done?: string; error?: string }>({ busy: false });
 
   async function sendReminder() {
@@ -78,11 +95,16 @@ export function AppointmentDetail({
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className={`rounded-md border px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[a.status]}`}>
-            {STATUS_LABEL[a.status]}
-          </span>
-          {a.confirmedByCustomerAt && active && (
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">✅ Confirmó que viene</span>
+          {!light && (
+            <span className={`rounded-md border px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[a.status]}`}>
+              {STATUS_LABEL[a.status]}
+            </span>
+          )}
+          {light && (
+            <span className={`flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${light.style}`}>
+              <span className={`size-2 rounded-full ${LIGHT_DOT[light.light]}`} />
+              {light.label}
+            </span>
           )}
         </div>
       </div>
@@ -129,6 +151,9 @@ export function AppointmentDetail({
             <>
               <Button variant="secondary" onClick={() => setMode("reschedule")}>
                 Reprogramar
+              </Button>
+              <Button variant="secondary" loading={attendanceBusy} onClick={() => void toggleAttendance()}>
+                {a.confirmedByCustomerAt ? "🟡 Quitar confirmación" : "🟢 Marcar como confirmado"}
               </Button>
               {!a.confirmedByCustomerAt && (
                 <Button variant="secondary" loading={reminder.busy} disabled={Boolean(reminder.done)} onClick={() => void sendReminder()}>

@@ -101,6 +101,9 @@ export function useAppointments(
       mutate(`/api/appointments/${id}/reschedule`, "PATCH", { startsAt, allowOutsideSchedule }),
     cancel: (id: string, reason?: string) =>
       mutate(`/api/appointments/${id}/cancel`, "POST", reason ? { reason } : {}),
+    /** Semáforo: marcar (o desmarcar) a mano que el cliente confirmó. Devuelve los turnos de la reserva. */
+    setAttendance: async (id: string, confirmed: boolean) =>
+      (await mutate(`/api/appointments/${id}/attendance`, "PATCH", { confirmed })) as unknown as Appointment[],
     setStatus: (id: string, status: "CONFIRMED" | "COMPLETED" | "NO_SHOW") =>
       mutate(`/api/appointments/${id}/status`, "PATCH", { status }),
   };

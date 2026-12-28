@@ -71,8 +71,8 @@ describe('Recordatorios automáticos (e2e)', () => {
     ).body as { replies: OutgoingMessage[] };
 
   beforeAll(async () => {
-    process.env.WHATSAPP_REMINDER_TEMPLATE = 'recordatorio_turno';
     app = await createTestApp({
+      env: { WHATSAPP_REMINDER_TEMPLATE: 'recordatorio_turno' },
       customize: (b) => b.overrideProvider(CloudApiClient).useValue(client).overrideProvider(WhatsappAccountResolver).useValue(resolver),
     });
     prisma = app.get(PrismaService);
@@ -85,7 +85,6 @@ describe('Recordatorios automáticos (e2e)', () => {
   });
 
   afterAll(async () => {
-    delete process.env.WHATSAPP_REMINDER_TEMPLATE;
     await tenant.cleanup();
     await app.close();
   });
@@ -105,6 +104,7 @@ describe('Recordatorios automáticos (e2e)', () => {
     expect(await reminders.sendDue(new Date(), tenant.barbershopId)).toBe(0);
     const stored = await prisma.appointment.findUniqueOrThrow({ where: { id: a.id } });
     expect(stored.reminderFirstSentAt).not.toBeNull();
+    expect(stored.lastReminderAt).not.toBeNull();
   });
 
   it('no recuerda turnos reservados a último momento ni cancelados', async () => {
@@ -198,5 +198,21 @@ describe('Recordatorios automáticos (e2e)', () => {
     await request(app.getHttpServer()).post(`/api/whatsapp/reminders/${a.id}`).set('Authorization', `Bearer ${owner}`).expect(200);
     expect(templates).toHaveLength(before + 1);
     await request(app.getHttpServer()).post(`/api/whatsapp/reminders/${randomUUID()}`).set('Authorization', `Bearer ${owner}`).expect(404);
+  });
+
+  it('semáforo: el local marca o desmarca la confirmación a mano', async () => {
+    const a = await appointment('+5493764100011', 50, 72);
+    const res = await request(app.getHttpServer())
+      .patch(`/api/appointments/${a.id}/attendance`)
+      .set('Authorization', `Bearer ${owner}`)
+      .send({ confirmed: true })
+      .expect(200);
+    expect(res.body[0].confirmedByCustomerAt).not.toBeNull();
+    const off = await request(app.getHttpServer())
+      .patch(`/api/appointments/${a.id}/attendance`)
+      .set('Authorization', `Bearer ${owner}`)
+      .send({ confirmed: false })
+      .expect(200);
+    expect(off.body[0].confirmedByCustomerAt).toBeNull();
   });
 });

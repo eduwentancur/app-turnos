@@ -40,9 +40,8 @@ describe('Webhook de WhatsApp (e2e)', () => {
   };
 
   beforeAll(async () => {
-    process.env.WHATSAPP_APP_SECRET = SECRET;
-    process.env.WHATSAPP_VERIFY_TOKEN = VERIFY;
     app = await createTestApp({
+      env: { WHATSAPP_APP_SECRET: SECRET, WHATSAPP_VERIFY_TOKEN: VERIFY },
       customize: (b) =>
         b
           .overrideProvider(CloudApiClient)
@@ -59,8 +58,6 @@ describe('Webhook de WhatsApp (e2e)', () => {
   afterAll(async () => {
     await tenant.cleanup();
     await app.close();
-    delete process.env.WHATSAPP_APP_SECRET;
-    delete process.env.WHATSAPP_VERIFY_TOKEN;
   });
 
   const payload = (message: object, phoneNumberId = PHONE_NUMBER_ID) => ({

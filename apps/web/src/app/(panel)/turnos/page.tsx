@@ -61,7 +61,7 @@ function Calendar({ week, services }: { week: Week; services: Service[] }) {
     return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   }, [view, anchor]);
 
-  const { appointments, loading, error, create, reschedule, cancel, setStatus } = useAppointments(
+  const { appointments, loading, error, create, reschedule, cancel, setStatus, setAttendance } = useAppointments(
     days[0],
     days[days.length - 1],
   );
@@ -144,6 +144,23 @@ function Calendar({ week, services }: { week: Week; services: Service[] }) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500" aria-label="Referencias">
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-amber-400" /> Agendado, sin confirmar
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-emerald-500" /> Confirmó que viene
+        </span>
+        <span>📨 Recordatorio enviado</span>
+        <span>📲 Reservado por WhatsApp</span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-sky-400" /> Atendido
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-red-400" /> No vino
+        </span>
+      </div>
+
       {loading ? (
         <FullScreenLoader />
       ) : (
@@ -199,6 +216,10 @@ function Calendar({ week, services }: { week: Week; services: Service[] }) {
             }}
             onStatus={async (status) => {
               await setStatus(selected.id, status);
+            }}
+            onAttendance={async (confirmed) => {
+              const rows = await setAttendance(selected.id, confirmed);
+              setSelected(rows.find((r) => r.id === selected.id) ?? selected);
             }}
           />
         )}

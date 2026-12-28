@@ -231,8 +231,10 @@ model Appointment {
   /// Recordatorios enviados (para no repetirlos)
   reminderFirstSentAt  DateTime?   @db.Timestamptz(3)
   reminderSecondSentAt DateTime?   @db.Timestamptz(3)
-  /// El cliente tocó "Confirmo" en un recordatorio
+  /// El cliente tocó "Confirmo" en un recordatorio (o el local lo marcó a mano)
   confirmedByCustomerAt DateTime?  @db.Timestamptz(3)
+  /// Último recordatorio que efectivamente salió por WhatsApp
+  lastReminderAt        DateTime?  @db.Timestamptz(3)
   createdAt      DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
 

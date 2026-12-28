@@ -215,6 +215,11 @@ export class RemindersService {
         await this.client.sendAll(account, r.phone, [r.fallback]);
       }
       await this.rememberReminder(r);
+      const groupId = await this.groupOf(r.appointmentId);
+      await this.prisma.appointment.updateMany({
+        where: groupId ? { groupId } : { id: r.appointmentId },
+        data: { lastReminderAt: new Date() },
+      });
       return true;
     } catch (error) {
       this.logger.warn(
@@ -224,6 +229,11 @@ export class RemindersService {
       );
       return false;
     }
+  }
+
+  private async groupOf(id: string): Promise<string | null> {
+    const a = await this.prisma.appointment.findUnique({ where: { id }, select: { groupId: true } });
+    return a?.groupId ?? null;
   }
 
   /** Deja la conversación esperando respuesta al recordatorio ("dale" confirma, "me bajo" cancela). */

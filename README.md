@@ -254,6 +254,13 @@ Cada 5 minutos el backend (`RemindersService`, `@nestjs/schedule`) busca turnos 
 - Requiere la plantilla `recordatorio_turno` aprobada en Meta (ver `docs/whatsapp-setup.md`, sección 6). Sin ella solo llega a quien escribió en las últimas 24 h.
 - Manual: `POST /api/whatsapp/reminders/:appointmentId` (botón **Enviar recordatorio** en el detalle del turno; `?simulate=true` para probar en el simulador).
 
+### Semáforo de confirmación (calendario de Turnos)
+
+- 🟡 **Amarillo**: turno agendado, el cliente todavía no confirmó. Con 📨 si ya se le mandó un recordatorio y no respondió.
+- 🟢 **Verde**: confirmó que viene (tocó "Confirmo ✅" en el recordatorio o escribió "dale"), o el local lo marcó a mano desde el detalle del turno (**Marcar como confirmado**, ej. si avisó por teléfono).
+- Atendido (celeste), No vino (rojo) y Cancelado (gris) no llevan semáforo.
+- API: `PATCH /api/appointments/:id/attendance` `{ confirmed: boolean }`; las respuestas de turnos incluyen `confirmedByCustomerAt` y `lastReminderAt`.
+
 ### Aviso de turno nuevo en el panel
 
 El panel consulta `GET /api/appointments/recent?since=…` cada 15 s y muestra un aviso (y el sonido elegido en **Aviso** del menú lateral: campanita, una voz que dice "Nuevo turno. Juan, mañana a las 17:30", ambas o sin sonido; se guarda por navegador) cuando entra un turno por WhatsApp. Pensado para dejar el panel abierto en una tablet en el local.

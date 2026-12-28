@@ -18,6 +18,7 @@ export interface Appointment {
   groupId: string | null;
   cancelledAt: string | null;
   confirmedByCustomerAt: string | null;
+  lastReminderAt: string | null;
   createdAt: string;
 }
 
@@ -45,7 +46,7 @@ export function attendeeLabel(a: { guestName: string | null; customer: { name: s
 
 export const STATUS_LABEL: Record<AppointmentStatus, string> = {
   PENDING: "Pendiente",
-  CONFIRMED: "Confirmado",
+  CONFIRMED: "Agendado",
   CANCELLED: "Cancelado",
   COMPLETED: "Atendido",
   NO_SHOW: "No vino",
@@ -55,6 +56,34 @@ export const STATUS_STYLE: Record<AppointmentStatus, string> = {
   PENDING: "border-amber-400 bg-amber-50 text-amber-900",
   CONFIRMED: "border-stone-800 bg-stone-900 text-white",
   CANCELLED: "border-stone-300 bg-stone-100 text-stone-400 line-through",
-  COMPLETED: "border-emerald-500 bg-emerald-50 text-emerald-900",
+  COMPLETED: "border-sky-400 bg-sky-50 text-sky-900",
   NO_SHOW: "border-red-400 bg-red-50 text-red-800",
 };
+
+export type TrafficLight = "yellow" | "green";
+
+/**
+ * Semáforo de confirmación para turnos activos:
+ * 🟡 amarillo = agendado (todavía no confirmó) · 🟢 verde = confirmó que viene.
+ * Los turnos cancelados, atendidos o "no vino" no llevan semáforo.
+ */
+export function trafficLight(a: Pick<Appointment, "status" | "confirmedByCustomerAt" | "lastReminderAt">): {
+  light: TrafficLight;
+  label: string;
+  style: string;
+} | null {
+  if (a.status !== "PENDING" && a.status !== "CONFIRMED") return null;
+  if (a.confirmedByCustomerAt) {
+    return { light: "green", label: "Confirmó que viene", style: "border-emerald-500 bg-emerald-50 text-emerald-900" };
+  }
+  return {
+    light: "yellow",
+    label: a.lastReminderAt ? "Recordatorio enviado, sin respuesta" : "Agendado, sin confirmar",
+    style: "border-amber-400 bg-amber-50 text-amber-900",
+  };
+}
+
+/** Estilo del bloque en el calendario: semáforo si está activo, si no el del estado. */
+export const blockStyle = (a: Appointment) => trafficLight(a)?.style ?? STATUS_STYLE[a.status];
+
+export const LIGHT_DOT: Record<TrafficLight, string> = { yellow: "bg-amber-400", green: "bg-emerald-500" };

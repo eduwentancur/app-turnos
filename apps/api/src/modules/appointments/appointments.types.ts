@@ -22,5 +22,7 @@ export interface AppointmentResponse {
   cancelledAt: string | null;
   /** El cliente confirmó asistencia desde el recordatorio */
   confirmedByCustomerAt: string | null;
+  /** Último recordatorio enviado por WhatsApp (null = todavía no salió ninguno) */
+  lastReminderAt: string | null;
   createdAt: string;
 }

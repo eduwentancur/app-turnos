@@ -8,12 +8,14 @@ import {
   createAppointmentSchema,
   listAppointmentsQuerySchema,
   recentAppointmentsQuerySchema,
+  attendanceSchema,
   rescheduleSchema,
   statusSchema,
   type CancelInput,
   type CreateAppointmentInput,
   type ListAppointmentsQuery,
   type RecentAppointmentsQuery,
+  type AttendanceInput,
   type RescheduleInput,
   type StatusInput,
 } from './appointments.schemas.js';
@@ -76,6 +78,16 @@ export class AppointmentsController {
     @Body({ schema: cancelSchema }) body: CancelInput,
   ): Promise<AppointmentResponse> {
     return this.appointments.cancel(user.barbershopId, id, body);
+  }
+
+  /** Semáforo: marcar a mano que el cliente confirmó (ej. avisó por teléfono) o desmarcarlo. */
+  @Patch(':id/attendance')
+  attendance(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body({ schema: attendanceSchema }) body: AttendanceInput,
+  ): Promise<AppointmentResponse[]> {
+    return this.appointments.confirmByCustomer(user.barbershopId, id, body.confirmed);
   }
 
   @Patch(':id/status')

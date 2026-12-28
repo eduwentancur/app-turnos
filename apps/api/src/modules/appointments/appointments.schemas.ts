@@ -42,6 +42,9 @@ export const listAppointmentsQuerySchema = z
       .transform((v) => v === 'true'),
   })
   .refine((q) => q.to >= q.from, { message: '"to" no puede ser anterior a "from"', path: ['to'] });
+export const attendanceSchema = z.object({ confirmed: z.boolean() });
+export type AttendanceInput = z.infer<typeof attendanceSchema>;
+
 export type ListAppointmentsQuery = z.infer<typeof listAppointmentsQuerySchema>;
 
 /** Turnos reservados por WhatsApp desde un momento dado (para el aviso del panel). */
