@@ -265,6 +265,10 @@ Cada 5 minutos el backend (`RemindersService`, `@nestjs/schedule`) busca turnos 
 
 El panel consulta `GET /api/appointments/recent?since=…` cada 15 s y muestra un aviso (y el sonido elegido en **Aviso** del menú lateral: campanita, una voz que dice "Nuevo turno. Juan, mañana a las 17:30", ambas o sin sonido; se guarda por navegador) cuando entra un turno por WhatsApp. Pensado para dejar el panel abierto en una tablet en el local.
 
+## Producción
+
+Ver **[docs/deploy.md](docs/deploy.md)**: Docker Compose con API, panel, Caddy (HTTPS automático) y backups diarios en un solo servidor (`deploy/`). El CI de GitHub (`.github/workflows/ci.yml`) corre lint, tests y build en cada push.
+
 ## Notas
 
 - Las exclusion constraints no se pueden declarar en `schema.prisma`; viven en SQL dentro de las migraciones. Si en el futuro se regeneran migraciones, hay que conservarlas.

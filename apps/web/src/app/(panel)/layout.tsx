@@ -15,7 +15,7 @@ const NAV = [
   { href: "/profesionales", label: "Profesionales", ready: true },
   { href: "/clientes", label: "Clientes", ready: true },
   { href: "/negocio", label: "Negocio y bot", ready: true },
-  { href: "/simulador", label: "Simulador WhatsApp", ready: true },
+  { href: "/simulador", label: "Simulador WhatsApp", ready: true, ownerOnly: true },
   { href: "/cuenta", label: "Mi cuenta", ready: true },
 ];
 
@@ -38,7 +38,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
           <span className="font-semibold">{user.barbershop.name}</span>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:pb-0">
-          {NAV.map((item) =>
+          {NAV.filter((item) => !("ownerOnly" in item && item.ownerOnly) || user?.role === "OWNER").map((item) =>
             item.ready ? (
               <Link
                 key={item.href}

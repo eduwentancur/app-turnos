@@ -14,7 +14,7 @@ interface TestAppOptions {
    * Variables de entorno para este test (ej. secretos de WhatsApp). Se aplican sobre la
    * configuración ya cargada, así no dependen del .env de cada máquina.
    */
-  env?: Record<string, string>;
+  env?: Record<string, unknown>;
 }
 
 export async function createTestApp({

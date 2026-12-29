@@ -26,3 +26,7 @@ Thumbs.db
 
 # modelos descargados (transcripción de audios)
 .cache/
+
+# producción
+deploy/.env
+deploy/backups/

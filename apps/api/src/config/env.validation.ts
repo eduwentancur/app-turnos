@@ -22,6 +22,13 @@ const envSchema = z.object({
       { message: 'DATABASE_URL debe ser una URL de PostgreSQL' },
     ),
   WEB_ORIGIN: z.string().min(1).default('http://localhost:3000'),
+  /**
+   * Qué proxies son de confianza para leer la IP real del cliente (X-Forwarded-For).
+   * Local: "loopback" (el proxy de Next). Producción detrás de Caddy en Docker: "uniquelocal".
+   */
+  TRUST_PROXY: z.string().min(1).default('loopback'),
+  /** Simulador de WhatsApp del panel (solo para el dueño). En producción conviene apagarlo. */
+  SIMULATOR_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 
   // Auth
   JWT_ACCESS_SECRET: z

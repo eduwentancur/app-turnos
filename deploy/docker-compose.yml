@@ -1,0 +1,94 @@
+# Producción de Turnito: base de datos, API, panel, HTTPS y backups diarios.
+# Uso (en el servidor, dentro de esta carpeta):
+#   cp .env.example .env   # y completarlo
+#   docker compose up -d --build
+name: turnito
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: turnos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en deploy/.env}
+      POSTGRES_DB: turnos
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U turnos -d turnos"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://turnos:${POSTGRES_PASSWORD}@postgres:5432/turnos
+      WEB_ORIGIN: https://${DOMAIN:?Falta DOMAIN en deploy/.env}
+      COOKIE_SECURE: "true"
+      # Detrás de Caddy (red interna de Docker): confiar en X-Forwarded-For
+      TRUST_PROXY: uniquelocal
+      TRANSCRIPTION_CACHE_DIR: /models
+    volumes:
+      - models:/models
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Copia de la base todos los días a las 3 AM: guarda 7 diarias, 4 semanales y 6 mensuales
+  # en deploy/backups (bajalas o sincronizalas fuera del servidor, ver docs/deploy.md).
+  backup:
+    image: prodrigestivill/postgres-backup-local:17
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: turnos
+      POSTGRES_USER: turnos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SCHEDULE: "0 3 * * *"
+      TZ: America/Argentina/Buenos_Aires
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 6
+      HEALTHCHECK_PORT: 8080
+    volumes:
+      - ./backups:/backups
+
+volumes:
+  pgdata:
+  models:
+  caddy_data:
+  caddy_config:

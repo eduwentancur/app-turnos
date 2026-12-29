@@ -9,8 +9,10 @@ import type { Env } from './config/env.validation.js';
 export function configureApp(app: NestExpressApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
-  // El panel llega a través del proxy de Next.js (localhost): confiar en X-Forwarded-For
-  app.set('trust proxy', 'loopback');
+  // Local: el panel llega a través del proxy de Next.js (loopback).
+  // Producción: llega por Caddy dentro de la red de Docker (TRUST_PROXY=uniquelocal).
+  // Sirve para que el límite de intentos de login use la IP real del cliente.
+  app.set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
   app.use(cookieParser());
   // Las notas de voz del simulador viajan en el body (hasta ~90 s de audio)
   app.useBodyParser('json', { limit: '5mb' });

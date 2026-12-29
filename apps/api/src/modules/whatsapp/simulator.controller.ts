@@ -1,17 +1,24 @@
 import {
   BadRequestException,
   Body,
+  type CanActivate,
   Controller,
   Delete,
   HttpCode,
   Inject,
+  Injectable,
+  NotFoundException,
   Post,
   Query,
   ServiceUnavailableException,
+  UseGuards,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../../config/env.validation.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { BotService } from './bot/bot.service.js';
 import type { OutgoingMessage } from './bot/messages.js';
@@ -44,7 +51,19 @@ type AudioInput = z.infer<typeof audioSchema>;
  * vuelven en la respuesta HTTP en lugar de enviarse a Meta. Los turnos que se
  * reservan son reales (origen WHATSAPP).
  */
+/** El simulador se puede apagar en producción (SIMULATOR_ENABLED=false): responde 404. */
+@Injectable()
+class SimulatorEnabledGuard implements CanActivate {
+  constructor(private readonly config: ConfigService<Env, true>) {}
+  canActivate(): boolean {
+    if (!this.config.get('SIMULATOR_ENABLED', { infer: true })) throw new NotFoundException('El simulador está desactivado');
+    return true;
+  }
+}
+
 @Controller('whatsapp/simulator')
+@Roles('OWNER')
+@UseGuards(SimulatorEnabledGuard)
 export class SimulatorController {
   constructor(
     private readonly bot: BotService,

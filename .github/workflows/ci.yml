@@ -1,0 +1,44 @@
+# Revisa cada cambio: lint, tests (unitarios y e2e contra Postgres) y build del panel.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: turnos
+          POSTGRES_PASSWORD: turnos
+          POSTGRES_DB: turnos
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U turnos -d turnos" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://turnos:turnos@localhost:5432/turnos
+      JWT_ACCESS_SECRET: ci-0123456789abcdef0123456789abcdef0123456789abcdef
+      TRANSCRIPTION_ENABLED: "false"
+      REMINDERS_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migraciones
+        run: pnpm --filter api exec prisma migrate deploy
+      - name: Lint
+        run: pnpm lint
+      - name: Tests unitarios
+        run: pnpm --filter api test
+      - name: Tests e2e
+        run: pnpm --filter api test:e2e
+      - name: Build
+        run: pnpm build
