@@ -42,19 +42,23 @@ export async function createTenant(app: NestExpressApplication): Promise<TestTen
         .expect(200);
       return res.body.accessToken as string;
     },
-    async cleanup() {
-      const where = { barbershopId: shop.id };
-      await prisma.whatsappConversation.deleteMany({ where });
-      await prisma.whatsappProcessedMessage.deleteMany({ where });
-      await prisma.appointment.deleteMany({ where });
-      await prisma.barberService.deleteMany({ where: { barber: { barbershopId: shop.id } } });
-      await prisma.customer.deleteMany({ where });
-      await prisma.service.deleteMany({ where });
-      await prisma.workingHours.deleteMany({ where });
-      await prisma.timeOff.deleteMany({ where });
-      await prisma.barber.deleteMany({ where });
-      await prisma.user.deleteMany({ where });
-      await prisma.barbershop.delete({ where: { id: shop.id } });
-    },
+    cleanup: () => deleteBarbershop(prisma, shop.id),
   };
+}
+
+/** Borra un negocio y todo lo suyo (también los creados por la API durante un test). */
+export async function deleteBarbershop(prisma: PrismaService, barbershopId: string): Promise<void> {
+  const where = { barbershopId };
+  await prisma.whatsappConversation.deleteMany({ where });
+  await prisma.whatsappProcessedMessage.deleteMany({ where });
+  await prisma.appointment.deleteMany({ where });
+  await prisma.barberService.deleteMany({ where: { barber: { barbershopId } } });
+  await prisma.customer.deleteMany({ where });
+  await prisma.service.deleteMany({ where });
+  await prisma.workingHours.deleteMany({ where });
+  await prisma.timeOff.deleteMany({ where });
+  await prisma.barber.deleteMany({ where });
+  await prisma.refreshToken.deleteMany({ where: { user: { barbershopId } } });
+  await prisma.user.deleteMany({ where });
+  await prisma.barbershop.delete({ where: { id: barbershopId } });
 }

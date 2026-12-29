@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller.js';
+import { TenantAccessGuard } from './guards/tenant-access.guard.js';
+import { TenantStatusCache } from './tenant-status.cache.js';
 import { AuthService } from './auth.service.js';
 import { PasswordService } from './password.service.js';
 import { RefreshTokenService } from './refresh-token.service.js';
@@ -26,10 +28,13 @@ import type { Env } from '../../config/env.validation.js';
     AuthService,
     PasswordService,
     RefreshTokenService,
+    TenantStatusCache,
     // Orden: primero autenticación, después autorización por rol
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    // Negocios suspendidos y rutas de superadmin
+    { provide: APP_GUARD, useClass: TenantAccessGuard },
   ],
-  exports: [PasswordService],
+  exports: [PasswordService, TenantStatusCache],
 })
 export class AuthModule {}

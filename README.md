@@ -254,6 +254,16 @@ Cada 5 minutos el backend (`RemindersService`, `@nestjs/schedule`) busca turnos 
 - Requiere la plantilla `recordatorio_turno` aprobada en Meta (ver `docs/whatsapp-setup.md`, sección 6). Sin ella solo llega a quien escribió en las últimas 24 h.
 - Manual: `POST /api/whatsapp/reminders/:appointmentId` (botón **Enviar recordatorio** en el detalle del turno; `?simulate=true` para probar en el simulador).
 
+### Superadmin de Turnito (tus clientes)
+
+Panel **👑 Turnito** (solo usuarios con `isPlatformAdmin`; el primer admin del seed lo es, o `pnpm --filter api platform:grant email`):
+
+- Resumen: negocios activos, ingreso mensual, pagos vencidos, suspendidos. Lista con estado, vencimiento, cuota, WhatsApp y uso.
+- **Alta de negocio** con dueño, profesional y horario inicial. **Registrar pago** (extiende `paidUntil` y reactiva), **suspender / reactivar**, notas internas, nueva contraseña al dueño.
+- **Suspendido**: `TenantAccessGuard` responde 403 a todo salvo `/api/auth/*`, el panel muestra "Cuenta suspendida", y el bot y los recordatorios lo ignoran. Se invalida al instante (`TenantStatusCache`).
+- **WhatsApp por negocio**: tabla `whatsapp_accounts` (token cifrado AES-256-GCM con `ENCRYPTION_KEY`); `WhatsappAccountResolver` busca primero ahí y después en las variables de entorno.
+- API: `/api/platform/summary`, `/api/platform/businesses[/:id]`, `…/suspend`, `…/activate`, `…/payments`, `…/whatsapp`, `…/owner/reset-password`.
+
 ### Semáforo de confirmación (calendario de Turnos)
 
 - 🟡 **Amarillo**: turno agendado, el cliente todavía no confirmó. Con 📨 si ya se le mandó un recordatorio y no respondió.

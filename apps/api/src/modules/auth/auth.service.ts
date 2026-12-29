@@ -29,7 +29,8 @@ const userSelect = {
   role: true,
   isActive: true,
   passwordHash: true,
-  barbershop: { select: { id: true, name: true } },
+  isPlatformAdmin: true,
+  barbershop: { select: { id: true, name: true, status: true } },
 } as const;
 
 @Injectable()
@@ -149,7 +150,8 @@ export class AuthService {
       email: user.email,
       name: user.name,
       role: user.role,
-      barbershop: user.barbershop,
+      isPlatformAdmin: user.isPlatformAdmin,
+      barbershop: { id: user.barbershop.id, name: user.barbershop.name, suspended: user.barbershop.status !== 'ACTIVE' },
     };
   }
 
@@ -166,5 +168,6 @@ type UserRecord = {
   role: PublicUser['role'];
   isActive: boolean;
   passwordHash: string;
-  barbershop: { id: string; name: string };
+  isPlatformAdmin: boolean;
+  barbershop: { id: string; name: string; status: string };
 };

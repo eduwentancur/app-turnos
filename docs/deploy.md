@@ -47,7 +47,17 @@ La primera vez tarda unos minutos (construye las imágenes). Las migraciones de 
 docker compose exec -e SEED_ADMIN_EMAIL=tu@email.com -e SEED_ADMIN_NAME="Tu Nombre" api pnpm db:seed
 ```
 
-Muestra una contraseña inicial (si no pasás `SEED_ADMIN_PASSWORD`). Entrá a `https://TU-DOMINIO`, cambiala en **Mi cuenta** y cargá servicios, horarios y profesionales.
+Muestra una contraseña inicial (si no pasás `SEED_ADMIN_PASSWORD`). Ese primer usuario es también el **superadmin de Turnito**: en el menú ve **👑 Turnito (superadmin)**. Entrá a `https://TU-DOMINIO`, cambiala en **Mi cuenta** y cargá servicios, horarios y profesionales.
+
+### Clientes nuevos (negocios)
+
+Desde **👑 Turnito → + Nuevo negocio**: crea el negocio, su dueño (con contraseña inicial y un mensaje listo para mandarle), un profesional y horario de lunes a sábado. En el detalle de cada negocio:
+
+- **Registrar pago** (extiende el vencimiento y reactiva) y **Suspender / Reactivar**: suspendido, el dueño solo ve "Cuenta suspendida" y el bot y los recordatorios se apagan; no se borra nada.
+- **WhatsApp**: Phone Number ID y token permanente de ese número (se guarda cifrado con `ENCRYPTION_KEY`). El webhook es el mismo para todos.
+- **Nueva contraseña al dueño** si se la olvidó.
+
+Para dar permisos de superadmin a otro usuario: `docker compose exec api pnpm platform:grant email@dominio.com`.
 
 ## 5. Conectar WhatsApp
 

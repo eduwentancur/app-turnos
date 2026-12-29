@@ -1,3 +1,4 @@
+import { AllowSuspended } from './decorators/platform.decorator.js';
 import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
@@ -22,6 +23,7 @@ import {
 import type { Env } from '../../config/env.validation.js';
 
 @Controller('auth')
+@AllowSuspended()
 export class AuthController {
   private readonly cookieBase: CookieOptions;
 

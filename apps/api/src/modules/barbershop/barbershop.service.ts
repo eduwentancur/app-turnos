@@ -71,8 +71,9 @@ export class BarbershopService {
   /** ¿El bot debe quedarse callado con este número? (pausa general o número silenciado) */
   async isBotMuted(barbershopId: string, rawPhone: string): Promise<boolean> {
     const phone = normalizePhone(rawPhone);
-    const shop = await this.prisma.barbershop.findUnique({ where: { id: barbershopId }, select: { botPaused: true } });
-    if (shop?.botPaused) return true;
+    const shop = await this.prisma.barbershop.findUnique({ where: { id: barbershopId }, select: { botPaused: true, status: true } });
+    // Pausado por el dueño, o negocio suspendido por falta de pago
+    if (!shop || shop.botPaused || shop.status !== 'ACTIVE') return true;
     if (!phone) return false;
     const muted = await this.prisma.botMutedPhone.findUnique({ where: { barbershopId_phone: { barbershopId, phone } } });
     return muted !== null;

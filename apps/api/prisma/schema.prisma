@@ -56,6 +56,15 @@ model Barbershop {
   reminderSecondEnabled Boolean @default(true)
   /// Horas antes del turno del segundo recordatorio (ej. 2)
   reminderSecondHours   Int     @default(2)
+  /// Suscripción a Turnito: ACTIVE o SUSPENDED (suspendido: panel bloqueado y bot apagado)
+  status            String    @default("ACTIVE")
+  suspendedAt       DateTime? @db.Timestamptz(3)
+  /// Pagado hasta (inclusive). null = sin fecha cargada
+  paidUntil         DateTime? @db.Date
+  /// Cuota mensual acordada, en dólares
+  monthlyFeeUsd     Int?
+  /// Notas internas del superadmin (no las ve el negocio)
+  platformNotes     String?
   createdAt         DateTime @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime @updatedAt @db.Timestamptz(3)
 
@@ -70,6 +79,8 @@ model Barbershop {
   whatsappConversations     WhatsappConversation[]
   whatsappProcessedMessages WhatsappProcessedMessage[]
   botMutedPhones            BotMutedPhone[]
+  whatsappAccount           WhatsappAccount?
+  platformPayments          PlatformPayment[]
 
   @@map("barbershops")
 }
@@ -82,6 +93,8 @@ model User {
   name         String
   role         UserRole @default(OWNER)
   isActive     Boolean  @default(true)
+  /// Administrador de la plataforma (dueño de Turnito): ve y gestiona todos los negocios
+  isPlatformAdmin Boolean @default(false)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
@@ -298,4 +311,39 @@ model BotMutedPhone {
 
   @@unique([barbershopId, phone])
   @@map("bot_muted_phones")
+}
+
+/// Número de WhatsApp de cada negocio (Cloud API). El token se guarda cifrado.
+model WhatsappAccount {
+  id                   String   @id @default(uuid()) @db.Uuid
+  barbershopId         String   @unique @db.Uuid
+  phoneNumberId        String   @unique
+  /// Número visible, ej. +54 9 376 412-3456 (solo informativo)
+  displayPhone         String?
+  /// Token de acceso cifrado (AES-256-GCM)
+  accessTokenEncrypted String
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+
+  barbershop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  @@map("whatsapp_accounts")
+}
+
+/// Pagos de la suscripción a Turnito (los registra el superadmin).
+model PlatformPayment {
+  id           String   @id @default(uuid()) @db.Uuid
+  barbershopId String   @db.Uuid
+  amountUsd    Int?
+  /// Meses que cubre el pago
+  months       Int      @default(1)
+  /// Hasta cuándo queda pago después de este pago
+  paidUntil    DateTime @db.Date
+  note         String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  barbershop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  @@index([barbershopId, createdAt])
+  @@map("platform_payments")
 }

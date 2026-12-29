@@ -100,7 +100,20 @@ async function main(): Promise<void> {
   }
 }
 
+/**
+ * El primer administrador pasa a ser superadmin de Turnito (ve y gestiona todos los negocios).
+ * Para dárselo a otro usuario: pnpm --filter api platform:grant email@dominio.com
+ */
+async function ensurePlatformAdmin(): Promise<void> {
+  if ((await prisma.user.count({ where: { isPlatformAdmin: true } })) > 0) return;
+  const first = await prisma.user.findFirst({ where: { role: 'OWNER', isActive: true }, orderBy: { createdAt: 'asc' } });
+  if (!first) return;
+  await prisma.user.update({ where: { id: first.id }, data: { isPlatformAdmin: true } });
+  console.log(`[OK] Superadmin de Turnito: ${first.email}`);
+}
+
 main()
+  .then(ensurePlatformAdmin)
   .catch((error: unknown) => {
     console.error('[ERROR] Error en el seed:', error);
     process.exitCode = 1;

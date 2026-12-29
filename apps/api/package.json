@@ -26,7 +26,8 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
-    "model:download": "tsx scripts/download-model.ts"
+    "model:download": "tsx scripts/download-model.ts",
+    "platform:grant": "tsx scripts/platform-grant.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

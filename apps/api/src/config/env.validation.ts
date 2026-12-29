@@ -27,6 +27,8 @@ const envSchema = z.object({
    * Local: "loopback" (el proxy de Next). Producción detrás de Caddy en Docker: "uniquelocal".
    */
   TRUST_PROXY: z.string().min(1).default('loopback'),
+  /** Clave para cifrar los tokens de WhatsApp guardados en la base (64 hex). Generala con: openssl rand -hex 32 */
+  ENCRYPTION_KEY: optional(z.string().regex(/^[0-9a-f]{64}$/i, 'ENCRYPTION_KEY: 64 caracteres hexadecimales (openssl rand -hex 32)')),
   /** Simulador de WhatsApp del panel (solo para el dueño). En producción conviene apagarlo. */
   SIMULATOR_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 

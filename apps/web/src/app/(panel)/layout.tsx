@@ -30,6 +30,12 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
 
   if (status !== "authenticated" || !user) return <FullScreenLoader />;
 
+  const inAdmin = pathname.startsWith("/admin");
+  // Negocio suspendido: solo el aviso (el superadmin igual puede entrar a su panel de plataforma)
+  if (user.barbershop.suspended && !(user.isPlatformAdmin && inAdmin)) {
+    return <SuspendedScreen name={user.barbershop.name} isPlatformAdmin={user.isPlatformAdmin} onLogout={() => void logout()} />;
+  }
+
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       <aside className="flex shrink-0 flex-col border-b border-stone-200 bg-white md:w-60 md:border-b-0 md:border-r">
@@ -63,6 +69,16 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
               </span>
             ),
           )}
+          {user.isPlatformAdmin && (
+            <Link
+              href="/admin"
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm transition md:mt-2 md:border-t md:border-stone-100 md:pt-3 ${
+                inAdmin ? "bg-amber-50 font-medium text-amber-900" : "text-amber-800 hover:bg-amber-50"
+              }`}
+            >
+              👑 Turnito (superadmin)
+            </Link>
+          )}
           <NewBookingAlert />
         </nav>
         <div className="mt-auto hidden border-t border-stone-200 p-4 md:block">
@@ -78,5 +94,31 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
       </aside>
       <main className="flex-1 p-5 md:p-8">{children}</main>
     </div>
+  );
+}
+
+function SuspendedScreen({ name, isPlatformAdmin, onLogout }: { name: string; isPlatformAdmin: boolean; onLogout: () => void }) {
+  return (
+    <main className="flex flex-1 items-center justify-center p-6">
+      <div className="max-w-md rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-4xl">⏸</p>
+        <h1 className="mt-3 text-xl font-semibold">Cuenta suspendida</h1>
+        <p className="mt-2 text-sm text-stone-600">
+          La cuenta de <strong>{name}</strong> en Turnito está suspendida, así que el panel y el bot de WhatsApp están en pausa. Tus datos
+          (turnos, clientes, servicios) están guardados y vuelven apenas se reactive.
+        </p>
+        <p className="mt-3 text-sm text-stone-600">Para reactivarla, comunicate con Turnito.</p>
+        <div className="mt-6 flex justify-center gap-3">
+          {isPlatformAdmin && (
+            <Link href="/admin" className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white">
+              Ir al panel de Turnito
+            </Link>
+          )}
+          <button onClick={onLogout} className="rounded-lg border border-stone-300 px-4 py-2 text-sm">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </main>
   );
 }

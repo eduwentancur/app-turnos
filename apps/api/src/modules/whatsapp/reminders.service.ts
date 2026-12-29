@@ -113,7 +113,7 @@ export class RemindersService {
           status: { in: ['PENDING', 'CONFIRMED'] },
           startsAt: { gt: now, lte: new Date(now.getTime() + MAX_HOURS * HOUR) },
           [sentField]: null,
-          barbershop: { [enabledField]: true },
+          barbershop: { [enabledField]: true, status: 'ACTIVE' },
         },
         include,
         orderBy: { startsAt: 'asc' },

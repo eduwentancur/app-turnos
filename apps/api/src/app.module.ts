@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule as CronModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation.js';
+import { CommonModule } from './common/common.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -15,6 +16,7 @@ import { CustomersModule } from './modules/customers/customers.module.js';
 import { AppointmentsModule } from './modules/appointments/appointments.module.js';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module.js';
 import { BarbershopModule } from './modules/barbershop/barbershop.module.js';
+import { PlatformModule } from './modules/platform/platform.module.js';
 
 @Module({
   imports: [
@@ -24,6 +26,7 @@ import { BarbershopModule } from './modules/barbershop/barbershop.module.js';
     // Tareas programadas (recordatorios de WhatsApp)
     CronModule.forRoot(),
     PrismaModule,
+    CommonModule,
     HealthModule,
     AuthModule,
     ServicesModule,
@@ -33,6 +36,7 @@ import { BarbershopModule } from './modules/barbershop/barbershop.module.js';
     CustomersModule,
     AppointmentsModule,
     BarbershopModule,
+    PlatformModule,
     WhatsappModule,
   ],
   providers: [
