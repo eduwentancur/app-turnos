@@ -15,12 +15,15 @@ import { WebhookService } from './webhook.service.js';
 import { RemindersService } from './reminders.service.js';
 import { RemindersController } from './reminders.controller.js';
 import { UsageController } from './usage.controller.js';
+import { FlowsController } from './flows/flows.controller.js';
+import { BookingFlowService } from './flows/booking-flow.service.js';
+import { FlowTokenService } from './flows/flow-token.js';
 import { WhatsappAccountResolver } from './whatsapp-account.resolver.js';
 import { LocalWhisperTranscriber, TRANSCRIBER } from './audio/transcriber.js';
 
 @Module({
   imports: [AppointmentsModule, AvailabilityModule, BarbershopModule, CustomersModule, ScheduleModule, ServicesModule],
-  controllers: [SimulatorController, WebhookController, RemindersController, UsageController],
+  controllers: [SimulatorController, WebhookController, RemindersController, UsageController, FlowsController],
   providers: [
     BotService,
     BookingFlow,
@@ -29,6 +32,8 @@ import { LocalWhisperTranscriber, TRANSCRIBER } from './audio/transcriber.js';
     WebhookService,
     RemindersService,
     WhatsappAccountResolver,
+    BookingFlowService,
+    FlowTokenService,
     LocalWhisperTranscriber,
     { provide: TRANSCRIBER, useExisting: LocalWhisperTranscriber },
   ],

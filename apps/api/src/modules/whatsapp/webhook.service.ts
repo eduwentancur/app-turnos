@@ -1,4 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../../config/env.validation.js';
 import { BotService } from './bot/bot.service.js';
 import { BarbershopService } from '../barbershop/barbershop.service.js';
 import { fromCloudApiMessage, type CloudApiInboundMessage } from './bot/cloud-api.mapper.js';
@@ -36,6 +38,7 @@ export class WebhookService {
     private readonly client: CloudApiClient,
     private readonly barbershop: BarbershopService,
     private readonly usage: WhatsappUsageService,
+    private readonly config: ConfigService<Env, true>,
     @Inject(TRANSCRIBER) private readonly transcriber: Transcriber,
   ) {}
 
@@ -89,6 +92,7 @@ export class WebhookService {
               phone: message.from,
               profileName,
               message: incoming,
+              bookingFlow: this.bookingFlow(account),
             });
             // Solo se marca como leído si el bot contesta: lo que ignora queda sin leer para el dueño
             if (!duplicate && replies.length > 0) {
@@ -141,5 +145,11 @@ export class WebhookService {
     return buttons('No pude escuchar bien el audio 🙉 ¿Me lo escribís o probás de nuevo?', [
       { id: IDS.menu.HOME, title: 'Ver el menú' },
     ]);
+  }
+
+  /** Formulario de reserva disponible: el número tiene uno y el servidor tiene la clave para atenderlo. */
+  private bookingFlow(account: WhatsappAccount): { id: string; draft: boolean } | null {
+    if (!account.bookingFlowId || !this.config.get('WHATSAPP_FLOWS_PRIVATE_KEY', { infer: true })) return null;
+    return { id: account.bookingFlowId, draft: this.config.get('WHATSAPP_FLOW_DRAFT', { infer: true }) };
   }
 }

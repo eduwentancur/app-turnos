@@ -16,6 +16,8 @@ interface Settings {
   paymentAlias: string | null;
   paymentHolder: string | null;
   botPaused: boolean;
+  bookingFlowEnabled: boolean;
+  bookingFlowAvailable: boolean;
   reminderFirstEnabled: boolean;
   reminderFirstHours: number;
   reminderSecondEnabled: boolean;
@@ -147,6 +149,34 @@ function BotSection({
           }}
         />
       </div>
+      {settings.bookingFlowAvailable && (
+        <div className="flex items-start justify-between gap-4 border-t border-stone-100 pt-4">
+          <div>
+            <h3 className="text-sm font-medium">📋 Reservar con formulario</h3>
+            <p className="mt-1 text-sm text-stone-500">
+              {settings.bookingFlowEnabled
+                ? "El cliente elige servicio, día y horario en un formulario dentro de WhatsApp. Gasta menos mensajes."
+                : "Se reserva por chat, con listas paso a paso."}
+            </p>
+          </div>
+          <Toggle
+            checked={settings.bookingFlowEnabled}
+            disabled={!isOwner || saving}
+            label="Reservar con formulario"
+            onChange={async (on) => {
+              setSaving(true);
+              setError(null);
+              try {
+                await onSave({ bookingFlowEnabled: on });
+              } catch (err) {
+                setError(errorMessage(err));
+              } finally {
+                setSaving(false);
+              }
+            }}
+          />
+        </div>
+      )}
       {error && <Alert>{error}</Alert>}
     </section>
   );

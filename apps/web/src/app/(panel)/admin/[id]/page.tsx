@@ -146,6 +146,15 @@ export default function BusinessAdminPage() {
         busy={busy === "wa"}
         onConnect={(body) => act("wa", `${base}/whatsapp`, { method: "PUT", body: JSON.stringify(body) }, "WhatsApp conectado.")}
         onDisconnect={() => void act("wa", `${base}/whatsapp`, { method: "DELETE" }, "WhatsApp desconectado.")}
+        onSetFlow={(bookingFlowId) =>
+          act(
+            "flow",
+            `${base}/whatsapp/flow`,
+            { method: "PUT", body: JSON.stringify({ bookingFlowId }) },
+            bookingFlowId ? "Formulario de reserva activado." : "Formulario quitado: se reserva por chat.",
+          )
+        }
+        flowBusy={busy === "flow"}
       />
 
       {/* Mensajes de WhatsApp */}
@@ -324,17 +333,22 @@ function WhatsappSection({
   busy,
   onConnect,
   onDisconnect,
+  onSetFlow,
+  flowBusy,
 }: {
   business: BusinessDetail;
   busy: boolean;
   onConnect: (body: { phoneNumberId: string; accessToken: string; displayPhone?: string }) => Promise<boolean>;
   onDisconnect: () => void;
+  onSetFlow: (bookingFlowId: string | null) => Promise<boolean>;
+  flowBusy: boolean;
 }) {
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [displayPhone, setDisplayPhone] = useState("");
   const [editing, setEditing] = useState(!business.whatsapp.connected);
   const wa = business.whatsapp;
+  const [flowId, setFlowId] = useState(wa.bookingFlowId ?? "");
 
   return (
     <section className={card}>
@@ -398,6 +412,36 @@ function WhatsappSection({
             )}
           </div>
         </form>
+      )}
+
+      {wa.connected && !wa.viaEnv && (
+        <div className="space-y-2 rounded-lg border border-stone-200 p-4">
+          <h3 className="text-sm font-medium">📋 Formulario de reserva (WhatsApp Flows)</h3>
+          <p className="text-xs text-stone-500">
+            {wa.bookingFlowId
+              ? `Activo (ID ${wa.bookingFlowId}): al tocar "Reservar turno", el cliente elige todo en un formulario. Un turno usa 2 mensajes en vez de 6.`
+              : "Sin formulario: se reserva por chat. Subilo con pnpm --filter api flows:setup --business " + business.slug + " (lo guarda solo) o pegá acá el ID."}
+          </p>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-56">
+              <Field label="ID del formulario" value={flowId} onChange={(e) => setFlowId(e.target.value)} placeholder="1234567890123456" />
+            </div>
+            <Button variant="secondary" loading={flowBusy} disabled={!/^\d{6,25}$/.test(flowId.trim()) || flowId.trim() === wa.bookingFlowId} onClick={() => void onSetFlow(flowId.trim())}>
+              Guardar
+            </Button>
+            {wa.bookingFlowId && (
+              <Button
+                variant="dangerGhost"
+                loading={flowBusy}
+                onClick={async () => {
+                  if (await onSetFlow(null)) setFlowId("");
+                }}
+              >
+                Quitar
+              </Button>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );

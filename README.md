@@ -254,6 +254,10 @@ Cada 5 minutos el backend (`RemindersService`, `@nestjs/schedule`) busca turnos 
 - Requiere la plantilla `recordatorio_turno` aprobada en Meta (ver `docs/whatsapp-setup.md`, sección 6). Sin ella solo llega a quien escribió en las últimas 24 h.
 - Manual: `POST /api/whatsapp/reminders/:appointmentId` (botón **Enviar recordatorio** en el detalle del turno; `?simulate=true` para probar en el simulador).
 
+### Formulario de reserva (WhatsApp Flows)
+
+Al tocar **Reservar turno**, el bot manda un botón que abre un formulario dentro de WhatsApp (servicio, profesional, día y horario libres, nombre). El endpoint cifrado `POST /api/whatsapp/flows` arma cada pantalla con la disponibilidad real y crea el turno; el bot confirma por chat. Un turno usa 2 mensajes en vez de 6. Quien no puede abrirlo escribe "por chat". Configuración paso a paso: `docs/whatsapp-flows.md` (`flows:keys`, `flows:setup`).
+
 ### Costo de WhatsApp (mensajes de Meta)
 
 Meta cobra cada mensaje entregado a la cuenta de WhatsApp Business dueña del número (tarifas de Argentina desde el 1/10/2026, en `apps/api/src/common/whatsapp-usage.ts`):

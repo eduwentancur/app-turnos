@@ -27,7 +27,9 @@
     "postinstall": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
     "model:download": "tsx scripts/download-model.ts",
-    "platform:grant": "tsx scripts/platform-grant.ts"
+    "platform:grant": "tsx scripts/platform-grant.ts",
+    "flows:keys": "tsx scripts/flows-keys.ts",
+    "flows:setup": "tsx scripts/flows-setup.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

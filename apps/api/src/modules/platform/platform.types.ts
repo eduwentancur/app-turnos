@@ -15,7 +15,7 @@ export interface BusinessSummary {
   daysToDue: number | null;
   monthlyFeeUsd: number | null;
   owner: { name: string; email: string } | null;
-  whatsapp: { connected: boolean; displayPhone: string | null; viaEnv: boolean };
+  whatsapp: { connected: boolean; displayPhone: string | null; viaEnv: boolean; bookingFlowId: string | null };
   stats: { customers: number; appointmentsLast30Days: number };
   /** Mensajes de WhatsApp de este mes y costo estimado de Meta (lo paga la cuenta dueña del número) */
   whatsappUsage: UsageMonth;

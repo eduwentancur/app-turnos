@@ -46,7 +46,24 @@ export interface ListMessage {
   footer?: string;
 }
 
-export type OutgoingMessage = TextMessage | ButtonsMessage | ListMessage;
+/**
+ * Formulario de WhatsApp Flows: un botón que abre pantallas dentro de WhatsApp
+ * (servicio, día y horario en un solo lugar). Solo existe en la Cloud API real.
+ */
+export interface FlowMessage {
+  type: 'flow';
+  body: string;
+  /** Texto del botón que abre el formulario */
+  cta: string;
+  flowId: string;
+  /** Identifica al negocio y al cliente en cada pedido del formulario (firmado) */
+  flowToken: string;
+  /** Formulario en borrador (solo lo pueden abrir los números de prueba de la app) */
+  draft?: boolean;
+  footer?: string;
+}
+
+export type OutgoingMessage = TextMessage | ButtonsMessage | ListMessage | FlowMessage;
 
 /** Lo que manda el cliente: texto libre o la respuesta a un botón / lista. */
 export type IncomingMessage =
@@ -108,8 +125,19 @@ export function prependNotice(notice: string, replies: OutgoingMessage[]): Outgo
   const [first, ...rest] = replies;
   if (!first) return [text(notice)];
   if (first.type === 'text') return [text(`${notice}\n\n${first.text}`), ...rest];
+  if (first.type === 'flow') return [text(notice), ...replies];
   const body = `${notice}\n\n${first.body}`;
   // Si no entra en el cuerpo de un mensaje interactivo (1024), va aparte para no recortar la pregunta
   if (body.length > LIMITS.body) return [text(notice), ...replies];
   return [{ ...first, body }, ...rest];
+}
+
+export function flow(params: Omit<FlowMessage, 'type'>): FlowMessage {
+  return {
+    type: 'flow',
+    ...params,
+    body: truncate(params.body, LIMITS.body),
+    cta: truncate(params.cta, LIMITS.buttonTitle),
+    ...(params.footer ? { footer: truncate(params.footer, LIMITS.footer) } : {}),
+  };
 }

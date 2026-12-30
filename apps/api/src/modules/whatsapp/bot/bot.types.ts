@@ -17,7 +17,9 @@ export type BotState =
   | 'ASK_GUEST_SERVICE'
   | 'CONFIRM_SCOPE'
   /** Se le mandó un recordatorio: "dale" confirma, "me bajo" cancela ese turno */
-  | 'REMINDER';
+  | 'REMINDER'
+  /** Se le mandó el formulario de reserva (WhatsApp Flows); si no lo puede abrir, sigue por chat */
+  | 'FLOW_SENT';
 
 export interface BotContext {
   /** book = reserva nueva · reschedule = cambiar un turno · cancel = cancelar uno */
@@ -58,6 +60,7 @@ export interface Turn {
   ctx: BotContext;
   /** Palabras y emojis según el rubro (barbero / estilista / manicurista…) */
   vocab: Vocabulary;
+  bookingFlow?: { id: string; draft: boolean } | null;
 }
 
 export interface FlowResult {
@@ -72,6 +75,8 @@ export interface InboundEnvelope {
   phone: string;
   profileName?: string;
   message: IncomingMessage;
+  /** Formulario de reserva de WhatsApp Flows disponible (solo por la Cloud API, no en el simulador) */
+  bookingFlow?: { id: string; draft: boolean } | null;
 }
 
 /** IDs de respuesta de botones y listas. */
@@ -98,7 +103,7 @@ export const IDS = {
 } as const;
 
 export const prefixed = (
-  prefix: 'SVC' | 'BRB' | 'DAY' | 'SLOT' | 'MORE' | 'APPT' | 'PARTY' | 'REMIND_OK' | 'REMIND_CANCEL',
+  prefix: 'SVC' | 'BRB' | 'DAY' | 'SLOT' | 'MORE' | 'APPT' | 'PARTY' | 'REMIND_OK' | 'REMIND_CANCEL' | 'FLOW_DONE',
   value: string | number,
 ) =>
   `${prefix}:${value}`;

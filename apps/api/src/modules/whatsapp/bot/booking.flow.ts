@@ -3,7 +3,10 @@ import { PrismaService } from '../../../prisma/prisma.service.js';
 import { AvailabilityService } from '../../availability/availability.service.js';
 import { AppointmentsService } from '../../appointments/appointments.service.js';
 import { ServicesService } from '../../services/services.service.js';
-import { buttons, list, prependNotice, text, LIMITS, type ListRow, type OutgoingMessage } from './messages.js';
+import { buttons, flow, list, prependNotice, text, LIMITS, type ListRow, type OutgoingMessage } from './messages.js';
+import { normalizePhone } from '../../../common/phone.js';
+import type { AppointmentResponse } from '../../appointments/appointments.types.js';
+import { FlowTokenService } from '../flows/flow-token.js';
 import { capitalize } from '../../../common/business-type.js';
 import { duration, firstName, longDate, price, shortDate, paymentText } from './bot.presenter.js';
 import { IDS, prefixed, type BotContext, type FlowResult, type Turn } from './bot.types.js';
@@ -24,6 +27,7 @@ export class BookingFlow {
     private readonly services: ServicesService,
     private readonly availability: AvailabilityService,
     private readonly appointments: AppointmentsService,
+    private readonly flowTokens: FlowTokenService,
   ) {}
 
   /** Punto de entrada de "Reservar turno" (con lo que haya entendido de un texto o audio). */
@@ -486,15 +490,7 @@ export class BookingFlow {
         },
         { canOverrideSchedule: false, source: 'WHATSAPP' },
       );
-      const message =
-        `¡Hola, ${firstName(created.customer.name)}! Tu turno quedó confirmado.\n\n` +
-        `Servicio: ${created.service.name}.\n` +
-        `Fecha: ${longDate(created.localDate)}.\n` +
-        `Hora: ${created.localStart}.\n` +
-        `${capitalize(turn.vocab.professional)}: ${created.barber.name}.\n\n` +
-        `¡Te esperamos!` +
-        (await this.paymentNote(turn.barbershopId));
-      return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(message)] };
+      return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(await this.confirmationText(turn, created))] };
     } catch (error) {
       if (error instanceof ConflictException || error instanceof BadRequestException) {
         return this.withNotice(
@@ -542,6 +538,51 @@ export class BookingFlow {
       default:
         throw new Error(`Estado sin repetición en BookingFlow: ${turn.state}`);
     }
+  }
+
+  /** Mensaje de confirmación de una reserva (por chat o por el formulario). */
+  private async confirmationText(turn: Turn, created: AppointmentResponse): Promise<string> {
+    return (
+      `¡Hola, ${firstName(created.customer.name)}! Tu turno quedó confirmado.\n\n` +
+      `Servicio: ${created.service.name}.\n` +
+      `Fecha: ${longDate(created.localDate)}.\n` +
+      `Hora: ${created.localStart}.\n` +
+      `${capitalize(turn.vocab.professional)}: ${created.barber.name}.\n\n` +
+      `¡Te esperamos!` +
+      (await this.paymentNote(turn.barbershopId))
+    );
+  }
+
+  // ---------- Formulario de WhatsApp (Flows) ----------
+
+  /** Un solo mensaje con el botón que abre el formulario: el cliente elige todo ahí adentro. */
+  offerFlow(turn: Turn): FlowResult {
+    const flowInfo = turn.bookingFlow!;
+    const name = turn.customer?.name ?? turn.profileName;
+    return {
+      state: 'FLOW_SENT',
+      ctx: { mode: 'book' },
+      replies: [
+        flow({
+          body: `¡De una${name ? `, ${firstName(name)}` : ''}! ${turn.vocab.emoji} Tocá el botón y elegí servicio, día y horario. Solo vas a ver horarios libres.`,
+          cta: 'Elegir turno',
+          flowId: flowInfo.id,
+          flowToken: this.flowTokens.sign(turn.barbershopId, turn.phone),
+          draft: flowInfo.draft,
+          footer: '¿No se abre? Escribí "por chat"',
+        }),
+      ],
+    };
+  }
+
+  /** El formulario creó el turno: se confirma por chat (con el alias de pago si hay). */
+  async onFlowDone(turn: Turn, appointmentId: string): Promise<FlowResult> {
+    const appointment = await this.appointments.findOne(turn.barbershopId, appointmentId).catch(() => null);
+    // Solo se confirma un turno de este cliente (la respuesta del formulario viene de su chat)
+    if (!appointment || normalizePhone(appointment.customer.phone) !== turn.phone) {
+      return { state: 'IDLE', ctx: {}, replies: [] };
+    }
+    return { state: 'IDLE', ctx: {}, replies: [this.backToMenu(await this.confirmationText(turn, appointment))] };
   }
 
   /** Alias de pago al final de la confirmación, si la barbería lo cargó. */

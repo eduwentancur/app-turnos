@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { addMonths, differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Env } from '../../config/env.validation.js';
@@ -12,6 +12,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { PasswordService } from '../auth/password.service.js';
 import { TenantStatusCache } from '../auth/tenant-status.cache.js';
 import type {
+  BookingFlowInput,
   ConnectWhatsappInput,
   CreateBusinessInput,
   RegisterPaymentInput,
@@ -24,7 +25,7 @@ const DAY = 86_400_000;
 
 const summaryInclude = {
   users: { where: { role: 'OWNER' }, orderBy: { createdAt: 'asc' }, take: 1, select: { name: true, email: true } },
-  whatsappAccount: { select: { displayPhone: true } },
+  whatsappAccount: { select: { displayPhone: true, bookingFlowId: true } },
   _count: { select: { customers: true } },
 } satisfies Prisma.BarbershopInclude;
 
@@ -228,6 +229,13 @@ export class PlatformService {
     return this.detail(id);
   }
 
+  async setBookingFlow(id: string, input: BookingFlowInput): Promise<BusinessDetail> {
+    await this.getOwned(id);
+    const updated = await this.prisma.whatsappAccount.updateMany({ where: { barbershopId: id }, data: { bookingFlowId: input.bookingFlowId } });
+    if (updated.count === 0) throw new BadRequestException('Primero conectá el número de WhatsApp');
+    return this.detail(id);
+  }
+
   async disconnectWhatsapp(id: string): Promise<BusinessDetail> {
     await this.getOwned(id);
     await this.prisma.whatsappAccount.deleteMany({ where: { barbershopId: id } });
@@ -264,7 +272,12 @@ export class PlatformService {
       daysToDue,
       monthlyFeeUsd: s.monthlyFeeUsd,
       owner: s.users[0] ?? null,
-      whatsapp: { connected: Boolean(s.whatsappAccount) || viaEnv, displayPhone: s.whatsappAccount?.displayPhone ?? null, viaEnv },
+      whatsapp: {
+        connected: Boolean(s.whatsappAccount) || viaEnv,
+        displayPhone: s.whatsappAccount?.displayPhone ?? null,
+        viaEnv,
+        bookingFlowId: s.whatsappAccount?.bookingFlowId ?? (viaEnv ? (this.config.get('WHATSAPP_BOOKING_FLOW_ID', { infer: true }) ?? null) : null),
+      },
       stats: { customers: s._count.customers, appointmentsLast30Days },
       whatsappUsage,
       createdAt: s.createdAt.toISOString(),

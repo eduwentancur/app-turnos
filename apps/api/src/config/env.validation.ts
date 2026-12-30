@@ -54,6 +54,16 @@ const envSchema = z.object({
   /** Plantilla aprobada en Meta para los recordatorios (sin ella solo llegan si el cliente escribió en las últimas 24 h) */
   WHATSAPP_REMINDER_TEMPLATE: optional(z.string().regex(/^[a-z0-9_]+$/, 'WHATSAPP_REMINDER_TEMPLATE: solo minúsculas, números y _')),
   WHATSAPP_TEMPLATE_LANGUAGE: z.string().min(2).default('es_AR'),
+  /**
+   * WhatsApp Flows (formulario para reservar). Clave privada RSA en PEM, en una línea
+   * (base64 del PEM o con \n). La genera `pnpm --filter api flows:setup`.
+   */
+  WHATSAPP_FLOWS_PRIVATE_KEY: optional(z.string().min(100)),
+  WHATSAPP_FLOWS_KEY_PASSPHRASE: optional(z.string()),
+  /** ID del formulario de reserva para el número del .env (los demás se cargan en el superadmin) */
+  WHATSAPP_BOOKING_FLOW_ID: optional(z.string().regex(/^\d+$/, 'WHATSAPP_BOOKING_FLOW_ID debe ser numérico')),
+  /** true mientras el formulario está en borrador (solo lo abren los números de prueba) */
+  WHATSAPP_FLOW_DRAFT: booleanString,
   /** Desactiva el envío automático de recordatorios (ej. en una PC de pruebas) */
   REMINDERS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 

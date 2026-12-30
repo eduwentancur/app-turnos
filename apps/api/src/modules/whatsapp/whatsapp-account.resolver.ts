@@ -8,6 +8,8 @@ export interface WhatsappAccount {
   barbershopId: string;
   phoneNumberId: string;
   accessToken: string;
+  /** Formulario de reserva de WhatsApp Flows (null = se reserva por chat) */
+  bookingFlowId?: string | null;
 }
 
 /**
@@ -59,9 +61,19 @@ export class WhatsappAccountResolver {
     return env?.phoneNumberId === phoneNumberId ? env : null;
   }
 
-  private fromStored(a: { barbershopId: string; phoneNumberId: string; accessTokenEncrypted: string }): WhatsappAccount | null {
+  private fromStored(a: {
+    barbershopId: string;
+    phoneNumberId: string;
+    accessTokenEncrypted: string;
+    bookingFlowId: string | null;
+  }): WhatsappAccount | null {
     try {
-      return { barbershopId: a.barbershopId, phoneNumberId: a.phoneNumberId, accessToken: this.cipher.decrypt(a.accessTokenEncrypted) };
+      return {
+        barbershopId: a.barbershopId,
+        phoneNumberId: a.phoneNumberId,
+        accessToken: this.cipher.decrypt(a.accessTokenEncrypted),
+        bookingFlowId: a.bookingFlowId,
+      };
     } catch {
       this.logger.error(`No se pudo descifrar el token del número ${a.phoneNumberId}: ¿cambió ENCRYPTION_KEY? Volvé a cargarlo`);
       return null;
@@ -80,6 +92,6 @@ export class WhatsappAccountResolver {
       return null;
     }
     if (shop.status !== 'ACTIVE') return null;
-    return { barbershopId: shop.id, phoneNumberId, accessToken };
+    return { barbershopId: shop.id, phoneNumberId, accessToken, bookingFlowId: this.config.get('WHATSAPP_BOOKING_FLOW_ID', { infer: true }) ?? null };
   }
 }

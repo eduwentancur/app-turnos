@@ -25,7 +25,10 @@ import {
 } from './bot.types.js';
 
 /** Pasados 30 minutos sin respuesta, el flujo en curso se descarta. */
-export const SESSION_TIMEOUT_MS = 30 * 60_000;
+export /** "por chat", "no se abre", "no me anda": pidió seguir sin el formulario */
+const FLOW_FALLBACK_RE = /\b(por (aca|chat|mensaje)|no (se )?(me )?(abre|anda|funciona|carga|puedo|aparece|sale)|no lo veo)\b/;
+
+const SESSION_TIMEOUT_MS = 30 * 60_000;
 
 const GREETINGS = new Set(['hola', 'buenas', 'buen dia', 'buenos dias', 'buenas tardes', 'buenas noches', 'menu', 'inicio', 'hi', 'hello', 'volver', '0']);
 const MENU_BY_NUMBER: Record<string, string> = {
@@ -91,7 +94,10 @@ export class BotService {
       where: { barbershopId_phone: { barbershopId, phone } },
     });
     const customer = await this.customers.findByPhone(barbershopId, phone);
-    const shop = await this.prisma.barbershop.findUnique({ where: { id: barbershopId }, select: { businessType: true } });
+    const shop = await this.prisma.barbershop.findUnique({
+      where: { id: barbershopId },
+      select: { businessType: true, bookingFlowEnabled: true },
+    });
 
     let state = (conversation?.state as BotState | undefined) ?? 'IDLE';
     let ctx = (conversation?.context as BotContext | undefined) ?? {};
@@ -101,7 +107,8 @@ export class BotService {
     if (conversation && expires && Date.now() - conversation.lastMessageAt.getTime() > SESSION_TIMEOUT_MS) {
       state = 'IDLE';
       ctx = {};
-      expiredNotice = envelope.message.type === 'reply' && !envelope.message.id.startsWith('MENU:');
+      expiredNotice =
+        envelope.message.type === 'reply' && !/^(MENU|FLOW_DONE|REMIND_OK|REMIND_CANCEL):/.test(envelope.message.id);
     }
 
     const turn: Turn = {
@@ -112,6 +119,7 @@ export class BotService {
       state,
       ctx,
       vocab: vocabularyFor(shop?.businessType),
+      bookingFlow: shop?.bookingFlowEnabled ? (envelope.bookingFlow ?? null) : null,
     };
 
     let result: FlowResult;
@@ -151,6 +159,8 @@ export class BotService {
     // Botones de los recordatorios: valen siempre, aunque esté en otro paso
     if (prefix === 'REMIND_OK') return this.manage.confirmAttendance(turn, value);
     if (prefix === 'REMIND_CANCEL') return this.manage.cancelFromReminder(turn, value);
+    // Terminó el formulario de reserva: el turno ya está creado, se manda la confirmación
+    if (prefix === 'FLOW_DONE') return this.booking.onFlowDone(turn, value);
 
     const expected: Partial<Record<BotState, string[]>> = {
       ASK_NAME: [IDS.useProfileName],
@@ -272,9 +282,14 @@ export class BotService {
       });
     }
 
+    // Mandó el formulario pero escribe: si no lo pudo abrir (WhatsApp Web, versión vieja) sigue por chat
+    if (turn.state === 'FLOW_SENT' && (FLOW_FALLBACK_RE.test(t) || wish.intent === 'book' || hasDetails)) {
+      return this.booking.start({ ...turn, state: 'IDLE', ctx: {}, bookingFlow: null }, wish);
+    }
+
     switch (wish.intent) {
       case 'book':
-        return this.booking.start({ ...turn, state: 'IDLE', ctx: {} }, wish);
+        return this.bookOrOfferFlow(turn, wish);
       case 'reschedule':
         return this.manage.start({ ...turn, state: 'IDLE', ctx: {} }, 'reschedule', hasDetails ? { date: wish.date, time: wish.time, period: wish.period } : undefined);
       case 'cancel':
@@ -296,7 +311,7 @@ export class BotService {
 
     // Fuera de una reserva, un mensaje que no es de turnos ("vamos al fútbol hoy") no se contesta:
     // seguramente es una charla personal y la responde el dueño.
-    if (turn.state === 'IDLE') return { state: 'IDLE', ctx: turn.ctx, replies: [] };
+    if (turn.state === 'IDLE' || turn.state === 'FLOW_SENT') return { state: turn.state, ctx: turn.ctx, replies: [] };
     const hint =
       'Uh, no te caché 🤔 Tocá una opción, o escribime (o mandame un audio) algo tipo: "quiero un corte mañana a las 17".';
     return this.withPrefix(hint, this.repeat(turn));
@@ -311,11 +326,23 @@ export class BotService {
     return interpret(text, { today, services });
   }
 
+  /**
+   * "Reservar turno": con formulario de WhatsApp (un mensaje y el cliente elige todo ahí) o por chat.
+   * Si ya dijo qué quiere ("corte mañana a las 5") o para varias personas, sigue por chat, que lo resuelve directo.
+   * Si ya se le mandó el formulario y vuelve a pedir turno, probablemente no lo pudo abrir: va por chat.
+   */
+  private bookOrOfferFlow(turn: Turn, wish: Interpretation): Promise<FlowResult> {
+    const fresh: Turn = { ...turn, state: 'IDLE', ctx: {} };
+    const hasDetails = Boolean(wish.serviceId || wish.date || wish.time || wish.period || (wish.partySize ?? 1) > 1);
+    if (turn.bookingFlow && !hasDetails && turn.state !== 'FLOW_SENT') return Promise.resolve(this.booking.offerFlow(fresh));
+    return this.booking.start(turn.state === 'FLOW_SENT' ? { ...fresh, bookingFlow: null } : fresh, wish);
+  }
+
   private async menuOption(turn: Turn, id: string): Promise<FlowResult> {
     const fresh: Turn = { ...turn, state: 'IDLE', ctx: {} };
     switch (id) {
       case IDS.menu.BOOK:
-        return this.booking.start(fresh);
+        return this.bookOrOfferFlow(turn, {});
       case IDS.menu.MINE:
         return this.manage.myAppointments(fresh);
       case IDS.menu.RESCHEDULE:
@@ -424,6 +451,7 @@ export class BotService {
   }
 
   private repeat(turn: Turn): Promise<FlowResult> {
+    if (turn.state === 'FLOW_SENT') return this.menu({ ...turn, state: 'IDLE', ctx: {} });
     return turn.state === 'PICK_APPOINTMENT' || turn.state === 'CONFIRM_CANCEL' || turn.state === 'CONFIRM_SCOPE'
       ? this.manage.repeat(turn)
       : this.booking.repeat(turn);

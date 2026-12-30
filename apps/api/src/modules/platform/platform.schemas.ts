@@ -44,3 +44,9 @@ export const connectWhatsappSchema = z.object({
   displayPhone: z.string().trim().max(30).optional(),
 });
 export type ConnectWhatsappInput = z.infer<typeof connectWhatsappSchema>;
+
+export const bookingFlowSchema = z.object({
+  /** ID del formulario publicado en la cuenta de WhatsApp del negocio (null = reservar por chat) */
+  bookingFlowId: z.string().trim().regex(/^\d{6,25}$/, 'El ID del formulario son solo números (lo muestra flows:setup)').nullable(),
+});
+export type BookingFlowInput = z.infer<typeof bookingFlowSchema>;

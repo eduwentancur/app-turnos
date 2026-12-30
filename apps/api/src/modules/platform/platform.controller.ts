@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { PlatformAdmin } from '../auth/decorators/platform.decorator.js';
 import { PlatformService } from './platform.service.js';
 import {
+  bookingFlowSchema,
+  type BookingFlowInput,
   connectWhatsappSchema,
   createBusinessSchema,
   registerPaymentSchema,
@@ -72,6 +74,11 @@ export class PlatformController {
     @Body({ schema: connectWhatsappSchema }) body: ConnectWhatsappInput,
   ): Promise<BusinessDetail> {
     return this.platform.connectWhatsapp(businessId, body);
+  }
+
+  @Put('businesses/:id/whatsapp/flow')
+  setBookingFlow(@Param('id', id()) businessId: string, @Body({ schema: bookingFlowSchema }) body: BookingFlowInput): Promise<BusinessDetail> {
+    return this.platform.setBookingFlow(businessId, body);
   }
 
   @Delete('businesses/:id/whatsapp')

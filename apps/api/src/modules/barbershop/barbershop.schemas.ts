@@ -27,6 +27,7 @@ export const updateBarbershopSchema = z
       .optional(),
     paymentHolder: optionalText(80),
     botPaused: z.boolean().optional(),
+    bookingFlowEnabled: z.boolean().optional(),
     reminderFirstEnabled: z.boolean().optional(),
     reminderFirstHours: z.number().int().min(3, 'El primer recordatorio va entre 3 y 72 h antes').max(72, 'El primer recordatorio va entre 3 y 72 h antes').optional(),
     reminderSecondEnabled: z.boolean().optional(),
