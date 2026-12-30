@@ -247,12 +247,21 @@ El sistema sirve para cualquier negocio con turnos: barbería, peluquería, uña
 
 Cada 5 minutos el backend (`RemindersService`, `@nestjs/schedule`) busca turnos activos y manda por WhatsApp un recordatorio con los botones **Confirmo ✅** / **Cancelar turno**:
 
-- Dos recordatorios configurables por el dueño en **Negocio y bot** (por defecto 24 h y 2 h antes; se puede apagar cada uno).
+- Dos recordatorios configurables por el dueño en **Negocio y bot**: el primero (24 h antes) viene prendido; el segundo (2 h antes) arranca apagado en los negocios nuevos porque Meta cobra cada plantilla.
 - No se manda si el turno se reservó con menos anticipación que el recordatorio, ni el primero si ya es momento del segundo. En reservas de varias personas va uno solo.
 - Cada envío se marca antes de salir: nunca se repite. Reprogramar un turno reinicia sus recordatorios.
 - El cliente puede tocar los botones o escribir ("dale", "ahí estoy" / "me bajo"). Confirmar marca el turno con ✅ en el panel; cancelar libera el horario.
 - Requiere la plantilla `recordatorio_turno` aprobada en Meta (ver `docs/whatsapp-setup.md`, sección 6). Sin ella solo llega a quien escribió en las últimas 24 h.
 - Manual: `POST /api/whatsapp/reminders/:appointmentId` (botón **Enviar recordatorio** en el detalle del turno; `?simulate=true` para probar en el simulador).
+
+### Costo de WhatsApp (mensajes de Meta)
+
+Meta cobra cada mensaje entregado a la cuenta de WhatsApp Business dueña del número (tarifas de Argentina desde el 1/10/2026, en `apps/api/src/common/whatsapp-usage.ts`):
+
+- Respuestas del bot dentro de la conversación: 1.000 gratis por mes, después ~US$ 0,026 c/u.
+- Plantillas (recordatorios): ~US$ 0,03 c/u, siempre.
+- `WhatsappUsageService` cuenta lo que manda el bot por negocio y mes (`whatsapp_usage`). El dueño lo ve en **Negocio y bot** (`GET /api/whatsapp/usage`) y el superadmin en la lista y el detalle de cada negocio.
+- Para gastar menos, el bot junta avisos con la pregunta siguiente en un solo mensaje y "¿Vienen más?" va dentro de la lista de servicios.
 
 ### Superadmin de Turnito (tus clientes)
 

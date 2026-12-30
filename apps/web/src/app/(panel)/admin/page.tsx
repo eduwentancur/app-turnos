@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { errorMessage, parseApiError } from "@/lib/api-client";
 import { Alert, FullScreenLoader } from "@/components/ui";
 import { BUSINESS_TYPE_LABEL, formatDay, paymentBadge, type BusinessSummary, type PlatformSummary } from "@/lib/platform/types";
+import { usd } from "@/lib/whatsapp/usage";
 
 type Filter = "all" | "attention" | "suspended";
 
@@ -154,6 +155,9 @@ export default function PlatformPage() {
                   </td>
                   <td className="px-4 py-3 text-xs text-stone-600">
                     {b.stats.appointmentsLast30Days} turnos · {b.stats.customers} clientes
+                    <p className="text-stone-400" title="Mensajes de WhatsApp de este mes y costo estimado de Meta">
+                      💬 {b.whatsappUsage.serviceMessages + b.whatsappUsage.templateMessages} msj · {usd(b.whatsappUsage.estimatedUsd)}
+                    </p>
                   </td>
                 </tr>
               );

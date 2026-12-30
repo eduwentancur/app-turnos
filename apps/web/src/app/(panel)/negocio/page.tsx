@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { errorMessage, parseApiError } from "@/lib/api-client";
 import { Alert, Button, Field, Spinner, Toggle } from "@/components/ui";
+import { WhatsappUsageCard } from "@/components/whatsapp-usage-card";
+import type { UsageReport } from "@/lib/whatsapp/usage";
 
 interface Settings {
   id: string;
@@ -42,6 +44,7 @@ export default function BusinessPage() {
   const isOwner = user?.role === "OWNER";
   const [settings, setSettings] = useState<Settings | null>(null);
   const [muted, setMuted] = useState<MutedPhone[]>([]);
+  const [usage, setUsage] = useState<UsageReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const request = useCallback(
@@ -60,6 +63,8 @@ export default function BusinessPage() {
         setMuted(m);
       })
       .catch((err: unknown) => setError(errorMessage(err)));
+    // El contador es informativo: si falla, el resto de la página sigue andando
+    request<UsageReport>("/api/whatsapp/usage").then(setUsage, () => setUsage(null));
   }, [request]);
 
   const save = (patch: Partial<Settings>) =>
@@ -80,6 +85,7 @@ export default function BusinessPage() {
 
       <BotSection settings={settings} isOwner={isOwner} onSave={save} />
       <RemindersSection settings={settings} isOwner={isOwner} onSave={save} />
+      {usage && <WhatsappUsageCard report={usage} className={card} />}
       <MutedSection
         muted={muted}
         isOwner={isOwner}
@@ -234,6 +240,9 @@ function RemindersSection({
       <p className="text-xs text-stone-500">
         Si el turno se reservó con menos anticipación que el recordatorio, ese recordatorio no se manda (el cliente acaba de recibir la
         confirmación).
+      </p>
+      <p className="text-xs text-stone-500">
+        💡 Meta cobra cada recordatorio (unos US$ 0,03). Con uno solo, el día anterior, alcanza para la mayoría de los negocios.
       </p>
     </section>
   );

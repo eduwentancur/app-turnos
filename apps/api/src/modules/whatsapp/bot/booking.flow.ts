@@ -3,7 +3,7 @@ import { PrismaService } from '../../../prisma/prisma.service.js';
 import { AvailabilityService } from '../../availability/availability.service.js';
 import { AppointmentsService } from '../../appointments/appointments.service.js';
 import { ServicesService } from '../../services/services.service.js';
-import { buttons, list, text, LIMITS, type ListRow, type OutgoingMessage } from './messages.js';
+import { buttons, list, prependNotice, text, LIMITS, type ListRow, type OutgoingMessage } from './messages.js';
 import { capitalize } from '../../../common/business-type.js';
 import { duration, firstName, longDate, price, shortDate, paymentText } from './bot.presenter.js';
 import { IDS, prefixed, type BotContext, type FlowResult, type Turn } from './bot.types.js';
@@ -168,11 +168,25 @@ export class BookingFlow {
       title: s.name,
       description: `${price(s.price)} · ${duration(s.durationMinutes)}`,
     }));
-    const greeting = ctx.customerName ? `Joya, ${firstName(ctx.customerName)}. ` : '';
+    const greeting = ctx.partySize && ctx.partySize > 1
+      ? 'Dale, primero vos. '
+      : ctx.customerName ? `Joya, ${firstName(ctx.customerName)}. ` : '';
+    // "¿Son más?" va dentro de la misma lista en vez de una pregunta aparte (un mensaje menos por turno)
+    const partyRows: ListRow[] = [
+      { id: prefixed('PARTY', 2), title: '👥 Somos 2', description: 'Ej. vos y tu hijo, uno después del otro' },
+      { id: prefixed('PARTY', 3), title: '👥 Somos 3', description: 'Turnos seguidos para los tres' },
+    ];
+    const withParty = ctx.mode === 'book' && ctx.partySize === undefined && rows.length + partyRows.length <= LIMITS.rowsPerList;
     return {
       state: 'PICK_SERVICE',
-      ctx,
-      replies: [list(`${greeting}¿Qué te hacemos?`, 'Ver servicios', [{ rows }])],
+      ctx: withParty ? { ...ctx, partyInList: true } : ctx,
+      replies: [
+        list(
+          `${greeting}¿Qué te hacemos?`,
+          'Ver servicios',
+          withParty ? [{ title: 'Servicios', rows }, { title: '¿Vienen más?', rows: partyRows }] : [{ rows }],
+        ),
+      ],
     };
   }
 
@@ -181,7 +195,12 @@ export class BookingFlow {
     if (!active.some((s) => s.id === serviceId)) {
       return this.withNotice('Ese servicio ya no está disponible.', await this.askService(turn, { ...base, serviceId: undefined }));
     }
-    const ctx: BotContext = { ...base, serviceId, barberId: null };
+    let ctx: BotContext = { ...base, serviceId, barberId: null };
+    if (ctx.mode === 'book' && ctx.partySize === undefined && ctx.partyInList) ctx = { ...ctx, partySize: 1, guests: [] };
+    // Eligió "Somos 2/3" en la lista y después su servicio: faltan los datos de los acompañantes
+    if (ctx.mode === 'book' && ctx.partySize !== undefined && (ctx.guests?.length ?? 0) < ctx.partySize - 1) {
+      return this.advance(turn, { ...ctx, barberId: undefined });
+    }
     if (ctx.mode === 'book' && ctx.partySize === undefined) return this.askParty({ ...ctx, barberId: undefined });
     const barbers = await this.barbersFor(turn.barbershopId, [serviceId, ...this.extraServices(ctx)]);
     if (barbers.length <= 1) return this.afterBarber(turn, ctx);
@@ -539,7 +558,7 @@ export class BookingFlow {
   }
 
   withNotice(notice: string, result: FlowResult): FlowResult {
-    return { ...result, replies: [text(notice), ...result.replies] };
+    return { ...result, replies: prependNotice(notice, result.replies) };
   }
 
   private dayAvailability(barbershopId: string, ctx: BotContext) {

@@ -1,3 +1,5 @@
+import type { UsageMonth } from "@/lib/whatsapp/usage";
+
 export type PaymentState = "PAID" | "DUE_SOON" | "OVERDUE" | "UNKNOWN";
 
 export interface BusinessSummary {
@@ -14,6 +16,7 @@ export interface BusinessSummary {
   owner: { name: string; email: string } | null;
   whatsapp: { connected: boolean; displayPhone: string | null; viaEnv: boolean };
   stats: { customers: number; appointmentsLast30Days: number };
+  whatsappUsage: UsageMonth;
   createdAt: string;
 }
 
@@ -22,6 +25,7 @@ export interface BusinessDetail extends BusinessSummary {
   platformNotes: string | null;
   users: { id: string; name: string; email: string; role: string; isActive: boolean }[];
   payments: { id: string; amountUsd: number | null; months: number; paidUntil: string; note: string | null; createdAt: string }[];
+  whatsappUsageHistory: UsageMonth[];
 }
 
 export interface PlatformSummary {

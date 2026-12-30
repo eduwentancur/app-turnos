@@ -6,6 +6,7 @@ import { buttons } from './bot/messages.js';
 import { IDS } from './bot/bot.types.js';
 import { CloudApiClient } from './cloud-api.client.js';
 import { WhatsappAccountResolver, type WhatsappAccount } from './whatsapp-account.resolver.js';
+import { WhatsappUsageService } from '../../common/whatsapp-usage.js';
 import { AudioTooLongError, TRANSCRIBER, type Transcriber } from './audio/transcriber.js';
 import type { IncomingMessage, OutgoingMessage } from './bot/messages.js';
 
@@ -34,6 +35,7 @@ export class WebhookService {
     private readonly bot: BotService,
     private readonly client: CloudApiClient,
     private readonly barbershop: BarbershopService,
+    private readonly usage: WhatsappUsageService,
     @Inject(TRANSCRIBER) private readonly transcriber: Transcriber,
   ) {}
 
@@ -78,6 +80,7 @@ export class WebhookService {
               const reply = incoming.reply;
               await this.client.markAsRead(account, message.id);
               await this.client.sendAll(account, message.from, [reply]);
+              await this.usage.record(account.barbershopId, 'service');
               continue;
             }
 
@@ -91,6 +94,7 @@ export class WebhookService {
             if (!duplicate && replies.length > 0) {
               await this.client.markAsRead(account, message.id);
               await this.client.sendAll(account, message.from, replies);
+              await this.usage.record(account.barbershopId, 'service', replies.length);
             }
           } catch (error) {
             this.logger.error(

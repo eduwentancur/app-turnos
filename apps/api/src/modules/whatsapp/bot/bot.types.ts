@@ -35,6 +35,8 @@ export interface BotContext {
   appointmentId?: string;
   /** Cantidad de personas del turno (1 = solo quien escribe) */
   partySize?: number;
+  /** La lista de servicios ofreció "Somos 2 / Somos 3": elegir un servicio ahí ya significa "solo yo" */
+  partyInList?: boolean;
   /** Acompañantes: nombre y servicio de cada uno (turnos seguidos) */
   guests?: { name: string; serviceId?: string }[];
   /** Al cambiar / cancelar: grupo de turnos y si aplica a todos o a uno */

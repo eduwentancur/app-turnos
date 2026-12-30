@@ -80,13 +80,24 @@ describe('Recordatorios automáticos (e2e)', () => {
     tenant = await createTenant(app);
     owner = await tenant.tokenFor('OWNER');
     account = { barbershopId: tenant.barbershopId, phoneNumberId: '1', accessToken: 'x' };
-    await prisma.barbershop.update({ where: { id: tenant.barbershopId }, data: { name: 'Barbería B.F' } });
+    defaults = await prisma.barbershop.findUniqueOrThrow({
+      where: { id: tenant.barbershopId },
+      select: { reminderFirstEnabled: true, reminderSecondEnabled: true },
+    });
+    // Estos tests prueban los dos recordatorios
+    await prisma.barbershop.update({ where: { id: tenant.barbershopId }, data: { name: 'Barbería B.F', reminderSecondEnabled: true } });
     serviceId = (await prisma.service.create({ data: { barbershopId: tenant.barbershopId, name: 'Corte', durationMinutes: 30, price: 8000 } })).id;
   });
+
+  let defaults: { reminderFirstEnabled: boolean; reminderSecondEnabled: boolean };
 
   afterAll(async () => {
     await tenant.cleanup();
     await app.close();
+  });
+
+  it('un negocio nuevo arranca con un solo recordatorio (cada plantilla la cobra Meta)', () => {
+    expect(defaults).toEqual({ reminderFirstEnabled: true, reminderSecondEnabled: false });
   });
 
   it('manda el primero (24 h) con la plantilla y botones Confirmo / Cancelar, una sola vez', async () => {
@@ -105,6 +116,10 @@ describe('Recordatorios automáticos (e2e)', () => {
     const stored = await prisma.appointment.findUniqueOrThrow({ where: { id: a.id } });
     expect(stored.reminderFirstSentAt).not.toBeNull();
     expect(stored.lastReminderAt).not.toBeNull();
+
+    // Se cuenta como plantilla para estimar lo que cobra Meta
+    const usage = await request(app.getHttpServer()).get('/api/whatsapp/usage').set('Authorization', `Bearer ${owner}`).expect(200);
+    expect(usage.body.current).toMatchObject({ templateMessages: 1, estimatedUsd: 0.03 });
   });
 
   it('no recuerda turnos reservados a último momento ni cancelados', async () => {

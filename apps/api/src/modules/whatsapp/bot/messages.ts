@@ -99,3 +99,17 @@ export function list(
     ...(footer ? { footer: truncate(footer, LIMITS.footer) } : {}),
   };
 }
+
+/**
+ * Agrega un aviso al principio del primer mensaje en vez de mandarlo aparte:
+ * Meta cobra cada mensaje entregado, así que un aviso + una lista cuesta lo mismo que una lista.
+ */
+export function prependNotice(notice: string, replies: OutgoingMessage[]): OutgoingMessage[] {
+  const [first, ...rest] = replies;
+  if (!first) return [text(notice)];
+  if (first.type === 'text') return [text(`${notice}\n\n${first.text}`), ...rest];
+  const body = `${notice}\n\n${first.body}`;
+  // Si no entra en el cuerpo de un mensaje interactivo (1024), va aparte para no recortar la pregunta
+  if (body.length > LIMITS.body) return [text(notice), ...replies];
+  return [{ ...first, body }, ...rest];
+}

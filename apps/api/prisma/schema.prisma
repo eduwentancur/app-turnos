@@ -53,7 +53,7 @@ model Barbershop {
   reminderFirstEnabled  Boolean @default(true)
   /// Horas antes del turno del primer recordatorio (ej. 24)
   reminderFirstHours    Int     @default(24)
-  reminderSecondEnabled Boolean @default(true)
+  reminderSecondEnabled Boolean @default(false)
   /// Horas antes del turno del segundo recordatorio (ej. 2)
   reminderSecondHours   Int     @default(2)
   /// Suscripción a Turnito: ACTIVE o SUSPENDED (suspendido: panel bloqueado y bot apagado)
@@ -81,6 +81,7 @@ model Barbershop {
   botMutedPhones            BotMutedPhone[]
   whatsappAccount           WhatsappAccount?
   platformPayments          PlatformPayment[]
+  whatsappUsage             WhatsappUsage[]
 
   @@map("barbershops")
 }
@@ -346,4 +347,21 @@ model PlatformPayment {
 
   @@index([barbershopId, createdAt])
   @@map("platform_payments")
+}
+
+/// Mensajes de WhatsApp que mandó el bot, por negocio y mes (Meta cobra cada mensaje entregado).
+model WhatsappUsage {
+  barbershopId     String   @db.Uuid
+  /// Primer día del mes (UTC, igual que la facturación de Meta)
+  month            DateTime @db.Date
+  /// Respuestas del bot dentro de la conversación (servicio: 1.000 gratis por mes, después se cobran)
+  serviceMessages  Int      @default(0)
+  /// Plantillas aprobadas (recordatorios): se cobran siempre
+  templateMessages Int      @default(0)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  barbershop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  @@id([barbershopId, month])
+  @@map("whatsapp_usage")
 }

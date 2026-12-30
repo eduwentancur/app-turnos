@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { errorMessage, parseApiError } from "@/lib/api-client";
 import { Alert, Button, Field, FullScreenLoader, Modal, TextArea } from "@/components/ui";
 import { BUSINESS_TYPE_LABEL, formatDay, paymentBadge, type BusinessDetail } from "@/lib/platform/types";
+import { WhatsappUsageCard } from "@/components/whatsapp-usage-card";
+import { USAGE_PRICING } from "@/lib/whatsapp/usage";
 
 const card = "space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm";
 
@@ -144,6 +146,12 @@ export default function BusinessAdminPage() {
         busy={busy === "wa"}
         onConnect={(body) => act("wa", `${base}/whatsapp`, { method: "PUT", body: JSON.stringify(body) }, "WhatsApp conectado.")}
         onDisconnect={() => void act("wa", `${base}/whatsapp`, { method: "DELETE" }, "WhatsApp desconectado.")}
+      />
+
+      {/* Mensajes de WhatsApp */}
+      <WhatsappUsageCard
+        className={card}
+        report={{ pricing: USAGE_PRICING, current: b.whatsappUsage, history: b.whatsappUsageHistory }}
       />
 
       {/* Usuarios */}

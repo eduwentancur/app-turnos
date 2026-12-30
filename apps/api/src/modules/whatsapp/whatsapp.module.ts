@@ -14,12 +14,13 @@ import { WebhookController } from './webhook.controller.js';
 import { WebhookService } from './webhook.service.js';
 import { RemindersService } from './reminders.service.js';
 import { RemindersController } from './reminders.controller.js';
+import { UsageController } from './usage.controller.js';
 import { WhatsappAccountResolver } from './whatsapp-account.resolver.js';
 import { LocalWhisperTranscriber, TRANSCRIBER } from './audio/transcriber.js';
 
 @Module({
   imports: [AppointmentsModule, AvailabilityModule, BarbershopModule, CustomersModule, ScheduleModule, ServicesModule],
-  controllers: [SimulatorController, WebhookController, RemindersController],
+  controllers: [SimulatorController, WebhookController, RemindersController, UsageController],
   providers: [
     BotService,
     BookingFlow,

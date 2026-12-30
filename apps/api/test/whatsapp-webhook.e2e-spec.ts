@@ -140,8 +140,10 @@ describe('Webhook de WhatsApp (e2e)', () => {
     await post(payload({ id: 'wamid.A3', type: 'audio', audio: { id: 'media-1', voice: true } })).expect(200);
     await waitFor(() => sent.length === 3);
     expect(client.downloadMedia).toHaveBeenCalledWith(expect.anything(), 'media-1');
-    const [heard, answer] = sent[2].messages;
-    expect(heard.type === 'text' && heard.text).toBe('🎧 Entendí: "Hola, ¿cuánto sale el corte?"');
+    // Lo que entendió va en el mismo mensaje que la respuesta: Meta cobra por mensaje entregado
+    expect(sent[2].messages).toHaveLength(1);
+    const [answer] = sent[2].messages;
+    expect(answer.type === 'buttons' && answer.body).toMatch(/^🎧 Entendí: "Hola, ¿cuánto sale el corte\?"\n\n/);
     // "¿cuánto sale?" = intención de ver precios (esta barbería de prueba no tiene servicios)
     expect(answer.type === 'buttons' && answer.body).toContain('servicios');
   });
@@ -167,7 +169,7 @@ describe('Webhook de WhatsApp (e2e)', () => {
       .expect(200);
     expect(res.body.transcript).toBe('quiero cancelar mi turno');
     expect(transcriber.transcribePcm).toHaveBeenCalledWith(expect.any(Float32Array));
-    expect(res.body.replies[0].text).toContain('🎧 Entendí');
+    expect(res.body.replies[0].body ?? res.body.replies[0].text).toContain('🎧 Entendí');
   });
 
   it('no lee ni contesta a números silenciados', async () => {
@@ -185,5 +187,19 @@ describe('Webhook de WhatsApp (e2e)', () => {
     await post(payload({ id: 'wamid.A4', type: 'text', text: { body: 'hola' } }, '999')).expect(200);
     await new Promise((r) => setTimeout(r, 300));
     expect(sent).toHaveLength(4);
+  });
+
+  it('cuenta los mensajes que mandó el bot este mes, con el costo estimado', async () => {
+    const owner = await tenant.tokenFor('OWNER');
+    const total = sent.reduce((n, s) => n + s.messages.length, 0);
+    const res = await request(app.getHttpServer()).get('/api/whatsapp/usage').set('Authorization', `Bearer ${owner}`).expect(200);
+    expect(res.body.current).toMatchObject({
+      month: new Date().toISOString().slice(0, 7),
+      serviceMessages: total,
+      templateMessages: 0,
+      freeServiceLeft: 1000 - total,
+      estimatedUsd: 0,
+    });
+    expect(res.body.pricing).toMatchObject({ freeServicePerMonth: 1000 });
   });
 });

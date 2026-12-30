@@ -92,12 +92,11 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
     const services = rowsOf(last(r.replies));
     expect(services[0]).toMatchObject({ title: 'Corte de cabello', description: '$ 8.000 · 30 min' });
 
+    // "¿Vienen más?" va en la misma lista: elegir un servicio ya es "solo yo" (un mensaje menos)
+    expect(services.map((x) => x.id)).toEqual(expect.arrayContaining(['PARTY:2', 'PARTY:3']));
+    expect(r.replies).toHaveLength(1);
+
     r = await tap(services[0].id);
-    expect(last(r.replies)).toMatchObject({
-      type: 'buttons',
-      buttons: [{ id: 'PARTY:1', title: 'Solo yo' }, { id: 'PARTY:2' }, { id: 'PARTY:3' }],
-    });
-    r = await tap('PARTY:1');
     const days = rowsOf(last(r.replies));
     expect(days.length).toBeLessThanOrEqual(10);
     const day = days.find((d) => d.id === `DAY:${target}`)!;
@@ -157,7 +156,6 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
   it('si el horario se ocupa antes de confirmar, ofrece los disponibles', async () => {
     let r = await tap('MENU:BOOK');
     r = await tap(rowsOf(last(r.replies))[0].id);
-    r = await tap('PARTY:1');
     r = await tap(`DAY:${target}`);
     const first = rowsOf(last(r.replies))[0]; // 09:00
     r = await tap(first.id);
@@ -318,9 +316,11 @@ describe('WhatsApp bot (e2e, vía simulador)', () => {
     it('padre e hijo: dos turnos seguidos con un solo Confirmar', async () => {
       let r = await asDad({ type: 'reply', id: 'MENU:BOOK' });
       r = await asDad({ type: 'reply', id: 'NAME:PROFILE' });
-      const svc = rowsOf(last(r.replies))[0].id;
-      r = await asDad({ type: 'reply', id: svc });
       r = await asDad({ type: 'reply', id: 'PARTY:2' });
+      expect(bodyOf(last(r.replies))).toContain('primero vos');
+      const svc = rowsOf(last(r.replies))[0].id;
+      expect(rowsOf(last(r.replies)).map((x) => x.id)).not.toContain('PARTY:2');
+      r = await asDad({ type: 'reply', id: svc });
       expect(bodyOf(last(r.replies))).toContain('persona 2');
       r = await asDad({ type: 'text', text: 'Tomás' });
       expect(bodyOf(last(r.replies))).toContain('¿Qué servicio para Tomás?');

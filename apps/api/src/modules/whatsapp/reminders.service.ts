@@ -11,6 +11,7 @@ import { WhatsappAccountResolver, type WhatsappAccount } from './whatsapp-accoun
 import { buttons, type OutgoingMessage } from './bot/messages.js';
 import { firstName, relativeDay } from './bot/bot.presenter.js';
 import { prefixed } from './bot/bot.types.js';
+import { WhatsappUsageService } from '../../common/whatsapp-usage.js';
 
 const HOUR = 3_600_000;
 const CHECK_EVERY_MS = 5 * 60_000;
@@ -70,6 +71,7 @@ export class RemindersService {
     private readonly config: ConfigService<Env, true>,
     private readonly accounts: WhatsappAccountResolver,
     private readonly client: CloudApiClient,
+    private readonly usage: WhatsappUsageService,
   ) {}
 
   @Interval('whatsapp-reminders', CHECK_EVERY_MS)
@@ -214,6 +216,7 @@ export class RemindersService {
         // Sin plantilla solo llega si el cliente escribió en las últimas 24 h (regla de Meta)
         await this.client.sendAll(account, r.phone, [r.fallback]);
       }
+      await this.usage.record(r.barbershopId, template ? 'template' : 'service');
       await this.rememberReminder(r);
       const groupId = await this.groupOf(r.appointmentId);
       await this.prisma.appointment.updateMany({

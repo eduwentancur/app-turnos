@@ -12,7 +12,7 @@ import { BookingFlow } from './booking.flow.js';
 import { interpret, type Interpretation } from './interpreter.js';
 import { utcToLocal } from '../../../common/time.js';
 import { ManageFlow } from './manage.flow.js';
-import { buttons, list, text, type IncomingMessage, type OutgoingMessage } from './messages.js';
+import { buttons, list, prependNotice, text, type IncomingMessage, type OutgoingMessage } from './messages.js';
 import { duration, firstName, mapsLink, paymentText, price, weeklyHours } from './bot.presenter.js';
 import {
   IDS,
@@ -154,7 +154,7 @@ export class BotService {
 
     const expected: Partial<Record<BotState, string[]>> = {
       ASK_NAME: [IDS.useProfileName],
-      PICK_SERVICE: ['SVC'],
+      PICK_SERVICE: ['SVC', 'PARTY'],
       PICK_BARBER: ['BRB'],
       PICK_DAY: ['DAY'],
       PICK_SLOT: ['SLOT', 'MORE'],
@@ -431,6 +431,6 @@ export class BotService {
 
   private async withPrefix(notice: string, result: Promise<FlowResult>): Promise<FlowResult> {
     const r = await result;
-    return { ...r, replies: [text(notice), ...r.replies] };
+    return { ...r, replies: prependNotice(notice, r.replies) };
   }
 }

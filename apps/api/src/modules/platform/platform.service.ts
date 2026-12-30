@@ -5,6 +5,7 @@ import { addMonths, differenceInCalendarDays, parseISO } from 'date-fns';
 import type { Env } from '../../config/env.validation.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { TokenCipher } from '../../common/token-cipher.js';
+import { WhatsappUsageService, type UsageMonth } from '../../common/whatsapp-usage.js';
 import { utcToLocal } from '../../common/time.js';
 import { isUniqueViolation } from '../../common/prisma-errors.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -69,6 +70,7 @@ export class PlatformService {
     private readonly cipher: TokenCipher,
     private readonly config: ConfigService<Env, true>,
     private readonly tenantStatus: TenantStatusCache,
+    private readonly usage: WhatsappUsageService,
   ) {}
 
   async summary(): Promise<PlatformSummary> {
@@ -86,14 +88,15 @@ export class PlatformService {
 
   async list(): Promise<BusinessSummary[]> {
     const shops = await this.prisma.barbershop.findMany({ include: summaryInclude, orderBy: { createdAt: 'asc' } });
-    const recent = await this.recentAppointments(shops.map((s) => s.id));
-    return shops.map((s) => this.toSummary(s, recent.get(s.id) ?? 0));
+    const ids = shops.map((s) => s.id);
+    const [recent, usage] = await Promise.all([this.recentAppointments(ids), this.usage.currentMonth(ids)]);
+    return shops.map((s) => this.toSummary(s, recent.get(s.id) ?? 0, usage.get(s.id)!));
   }
 
   async detail(id: string): Promise<BusinessDetail> {
     const shop = await this.prisma.barbershop.findUnique({ where: { id }, include: summaryInclude });
     if (!shop) throw new NotFoundException('Negocio no encontrado');
-    const [users, payments, recent] = await Promise.all([
+    const [users, payments, recent, usage] = await Promise.all([
       this.prisma.user.findMany({
         where: { barbershopId: id },
         orderBy: { createdAt: 'asc' },
@@ -101,9 +104,11 @@ export class PlatformService {
       }),
       this.prisma.platformPayment.findMany({ where: { barbershopId: id }, orderBy: { createdAt: 'desc' }, take: 50 }),
       this.recentAppointments([id]),
+      this.usage.report(id),
     ]);
     return {
-      ...this.toSummary(shop, recent.get(id) ?? 0),
+      ...this.toSummary(shop, recent.get(id) ?? 0, usage.current),
+      whatsappUsageHistory: usage.history,
       address: shop.address,
       platformNotes: shop.platformNotes,
       users,
@@ -243,7 +248,7 @@ export class PlatformService {
     return { email: owner.email, password };
   }
 
-  private toSummary(s: ShopRow, appointmentsLast30Days: number): BusinessSummary {
+  private toSummary(s: ShopRow, appointmentsLast30Days: number, whatsappUsage: UsageMonth): BusinessSummary {
     const { state, daysToDue } = paymentState(s.paidUntil);
     const envSlug = this.config.get('WHATSAPP_BARBERSHOP_SLUG', { infer: true });
     const viaEnv = !s.whatsappAccount && Boolean(this.config.get('WHATSAPP_PHONE_NUMBER_ID', { infer: true })) && envSlug === s.slug;
@@ -261,6 +266,7 @@ export class PlatformService {
       owner: s.users[0] ?? null,
       whatsapp: { connected: Boolean(s.whatsappAccount) || viaEnv, displayPhone: s.whatsappAccount?.displayPhone ?? null, viaEnv },
       stats: { customers: s._count.customers, appointmentsLast30Days },
+      whatsappUsage,
       createdAt: s.createdAt.toISOString(),
     };
   }
